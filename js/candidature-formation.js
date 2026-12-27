@@ -41,8 +41,26 @@
             '</div></div>';
     }
 
+    function isPast(formation) {
+        if (window.PROCOPE_FORMATION && typeof window.PROCOPE_FORMATION.isFormationPast === 'function') {
+            return window.PROCOPE_FORMATION.isFormationPast(formation);
+        }
+        return !!(formation && formation.is_past);
+    }
+
+    function inscriptionHref(formation) {
+        if (window.PROCOPE_FORMATION && typeof window.PROCOPE_FORMATION.inscriptionHref === 'function') {
+            return window.PROCOPE_FORMATION.inscriptionHref(formation);
+        }
+        var id = formation && formation.id != null ? String(formation.id) : '';
+        return id
+            ? 'inscription-formation.html?formation=' + encodeURIComponent(id)
+            : 'inscription-formation.html';
+    }
+
     function renderOpen(data) {
         var f = data.formation;
+        var past = isPast(f);
         var slots = (f.slots || []).map(function (slot) {
             return '<li class="mb-2"><i class="fa fa-clock text-primary me-2" aria-hidden="true"></i>' +
                 '<strong>' + esc(slot.label) + '</strong>' +
@@ -53,18 +71,23 @@
             ? '<img src="' + esc(f.affiche_url) + '" alt="' + esc(f.titre) + '" loading="lazy" decoding="async" width="800" height="1066" class="img-fluid rounded shadow w-100 mb-4">'
             : '';
 
+        var cta = past
+            ? '<a href="#" class="btn btn-primary btn-lg w-100 py-3 btn-formation-passee" data-formation-passee="1" aria-disabled="true">' +
+              'Formation déjà passée</a>'
+            : '<a href="' + esc(inscriptionHref(f)) + '" class="btn btn-primary btn-lg w-100 py-3">' +
+              '<i class="fa fa-calendar-check me-2" aria-hidden="true"></i>S\u2019inscrire maintenant</a>';
+
         container.innerHTML =
             '<div class="bg-light rounded p-4 p-md-5 h-100">' +
             affiche +
-            '<h5 class="fw-bold text-primary text-uppercase mb-2">Session en cours</h5>' +
+            '<h5 class="fw-bold text-primary text-uppercase mb-2">' + (past ? 'Session terminée' : 'Session en cours') + '</h5>' +
             '<h3 class="mb-3">' + esc(f.titre) + '</h3>' +
             (slots ? '<ul class="list-unstyled mb-3">' + slots + '</ul>' : '') +
             '<p class="mb-2"><i class="fa fa-money-bill-wave text-primary me-2" aria-hidden="true"></i>' +
             '<strong>Frais de participation :</strong> ' + esc(formatPrice(f.prix, f.devise)) + '</p>' +
             (f.lieu ? '<p class="mb-4"><i class="fa fa-map-marker-alt text-primary me-2" aria-hidden="true"></i>' +
                 '<strong>Lieu :</strong> ' + esc(f.lieu) + '</p>' : '') +
-            '<a href="inscription-formation.html" class="btn btn-primary btn-lg w-100 py-3">' +
-            '<i class="fa fa-calendar-check me-2" aria-hidden="true"></i>S\u2019inscrire maintenant</a>' +
+            cta +
             '</div>';
     }
 

@@ -217,4 +217,65 @@ final class Formation
             );
         }
     }
+
+    /** Date du jour à Lomé (UTC+0), format Y-m-d. */
+    public static function todayLome(): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('Africa/Lome')))->format('Y-m-d');
+    }
+
+    /**
+     * Dernier jour de la formation : date de fin du dernier créneau,
+     * sinon date de début de ce créneau, sinon ouverte_au.
+     */
+    public static function lastRelevantDate(array $formation, ?array $slots = null): ?string
+    {
+        $slots ??= self::slots((int) $formation['id']);
+        $latest = null;
+        foreach ($slots as $slot) {
+            $end = trim((string) ($slot['ends_at'] ?? ''));
+            $start = trim((string) ($slot['starts_at'] ?? ''));
+            $candidate = $end !== '' ? $end : $start;
+            if ($candidate === '') {
+                continue;
+            }
+            if ($latest === null || $candidate > $latest) {
+                $latest = $candidate;
+            }
+        }
+        if ($latest !== null) {
+            return substr($latest, 0, 10);
+        }
+        $ouverteAu = trim((string) ($formation['ouverte_au'] ?? ''));
+        return $ouverteAu !== '' ? substr($ouverteAu, 0, 10) : null;
+    }
+
+    /**
+     * Formation passée : sa date de fin (ou dernier créneau / ouverte_au)
+     * est strictement antérieure à aujourd'hui (Africa/Lome).
+     * Le jour même de la fin, la formation n'est pas encore passée.
+     */
+    public static function isPast(array $formation, ?array $slots = null): bool
+    {
+        $end = self::lastRelevantDate($formation, $slots);
+        if ($end === null) {
+            return false;
+        }
+        return $end < self::todayLome();
+    }
+
+    /**
+     * Formations ouvertes dont la date n'est pas encore passée
+     * (en cours ou à venir).
+     */
+    public static function openUpcoming(): array
+    {
+        $rows = [];
+        foreach (self::openAll() as $row) {
+            if (!self::isPast($row)) {
+                $rows[] = $row;
+            }
+        }
+        return $rows;
+    }
 }

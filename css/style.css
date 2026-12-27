@@ -2736,3 +2736,24 @@ button:focus-visible,
 .news-card img {
     aspect-ratio: 3 / 2;
 }
+
+/* Inscription d'une formation déjà passée : bouton grisé, clic toujours possible (modale). */
+.btn-formation-passee,
+a.btn-formation-passee,
+button.btn-formation-passee {
+    background-color: #6c757d !important;
+    border-color: #6c757d !important;
+    color: #fff !important;
+    opacity: 0.75;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+html[data-theme="dark"] #formationPasseeModal .modal-content {
+    background-color: #0f2740;
+    color: inherit;
+}
+
+html[data-theme="dark"] #formationPasseeModal .modal-header .btn-close {
+    filter: invert(1);
+}

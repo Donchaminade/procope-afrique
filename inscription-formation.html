@@ -59,7 +59,7 @@
 
 
     <!-- Template Stylesheet -->
-    <link href="css/style.css?v=20260909-psi1" rel="stylesheet">
+    <link href="css/style.css?v=20261227-passee" rel="stylesheet">
 
     <script type="application/ld+json">
 {
@@ -204,7 +204,8 @@
                             <i class="fa fa-calendar-times text-primary mb-3" style="font-size: 48px;" aria-hidden="true"></i>
                             <h2 class="mb-3">Inscriptions fermées</h2>
                             <p id="if-closed-message" class="mb-4"></p>
-                            <a href="candidature.html#former" class="btn btn-primary py-3 px-5">Être informé des prochaines formations</a>
+                            <a href="candidature.html#former" class="btn btn-primary py-3 px-5 me-2 mb-2">Voir les formations en cours ou à venir</a>
+                            <a href="contact.html" class="btn btn-outline-primary py-3 px-5 mb-2">Contacter PROCOPE</a>
                         </div>
                     </div>
                 </div>
@@ -292,6 +293,7 @@
                             <form id="inscription-form" novalidate>
                                 <!-- Honeypot anti-spam : doit rester vide -->
                                 <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;" aria-hidden="true">
+                                <input type="hidden" name="formation_id" id="if-formation-id" value="">
 
                                 <div class="row g-3">
                                     <div class="col-12">
@@ -559,6 +561,7 @@
     <!-- Template Javascript -->
     <script defer src="js/main.js"></script>
     <script defer src="js/api-config.js"></script>
+    <script defer src="js/formation-passee.js"></script>
     <script defer src="js/temoignages.js?v=20260908-tm3"></script>
     <script defer src="js/procope.js"></script>
     <script defer src="js/inscription-formation.js"></script>

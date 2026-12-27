@@ -55,7 +55,9 @@
             raw = [data.formation];
         }
         return raw.filter(function (item) {
-            return item && String(item.titre || '').trim();
+            if (!item || !String(item.titre || '').trim()) { return false; }
+            if (window.PROCOPE_FORMATION && window.PROCOPE_FORMATION.isFormationPast(item)) { return false; }
+            return item.is_past !== true;
         });
     }
 

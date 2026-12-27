@@ -126,7 +126,7 @@ Prérequis : serveur API lancé sur `http://127.0.0.1:8088`
 jour, **seeder de démo appliqué** (`php bin/seed-demo.php`) et compte
 `admin@procope.test` créé (voir ci-dessus).
 
-Couverture : santé de l'API publique (formations/offres, 404 slug inconnu),
+Couverture : santé de l'API publique (formations/offres, 404 slug inconnu, refus 422 d'inscription sur formation passée),
 authentification (refus générique, redirections, session requise), rôles
 (operator 403 sur users/surveillance, super admin 200, compte racine du
 `.env`), protection CSRF (419), les 11 pages admin clés, l'API candidature
@@ -163,8 +163,9 @@ par `public/assets/admin.js` (données passées via attributs `data-*`, compatib
 
 | Méthode | Route | Description |
 |---------|-------|-------------|
-| `GET` | `/api/formations/active` | Formation ouverte (titre, intro, programme, prix, lieu, créneaux) + options du formulaire ; `{open:false, message}` sinon |
-| `POST` | `/api/inscriptions` | Inscription multipart (champs + `payment_proof` optionnel) ; statut `preinscrit` ou `preuve_recue` ; envoie les mails |
+| `GET` | `/api/formations/active` | Formations ouvertes en cours ou à venir (titre, intro, programme, prix, lieu, créneaux, `is_past`, `ends_on`) + options du formulaire ; `{open:false, message}` sinon |
+| `GET` | `/api/formations/{id}` | Détail public d'une formation non archivée, y compris si elle est déjà passée (`is_past`) |
+| `POST` | `/api/inscriptions` | Inscription multipart (champs + `payment_proof` optionnel + `formation_id` optionnel) ; statut `preinscrit` ou `preuve_recue` ; envoie les mails. **422** si la formation ciblée est déjà passée |
 | `POST` | `/api/contacts` | Message du formulaire de contact (`name`, `email?`, `phone?`, `subject?`, `message`) ; honeypot + rate-limit 5/h/IP ; notifie l'équipe |
 | `GET` | `/api/offres` | Offres d'emploi publiées non clôturées (titre, slug, contrat, lieu, salaire, clôture, extrait, `image` = URL de l'affiche principale ou null) |
 | `GET` | `/api/offres/{slug}` | Détail complet d'une offre publiée (404 si dépubliée/inexistante) + `images` (galerie, affiche principale en premier) |
