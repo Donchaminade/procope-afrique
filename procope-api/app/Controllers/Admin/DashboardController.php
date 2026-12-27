@@ -11,6 +11,7 @@ use App\Models\IncubatedProject;
 use App\Models\JobApplication;
 use App\Models\JobOffer;
 use App\Models\ProjectApplication;
+use App\Services\PaymentLedger;
 
 final class DashboardController
 {
@@ -62,6 +63,7 @@ final class DashboardController
             'appelsOuverts'    => IncubationCall::countOpenPublished(),
             'depotsTotal'      => ProjectApplication::countAll(),
             'depotsRetenus'    => ProjectApplication::countWithStatut('retenue'),
+            'tresorerie'       => PaymentLedger::treasury(),
         ]);
     }
 }

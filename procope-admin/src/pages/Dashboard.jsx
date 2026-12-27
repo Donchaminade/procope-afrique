@@ -117,6 +117,47 @@ export default function Dashboard() {
         <StatCard icon="star" wrap="bg-emerald-500/10 text-emerald-500" value={data.depotsRetenus || 0} label="Dépôts retenus" />
       </div>
 
+      <div className="card mt-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="card-title mb-0"><span className="card-title-icon"><Icon name="banknotes" /></span>Trésorerie</h2>
+          <Link to="/inscriptions?soldes=1" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-blue transition hover:text-brand-navy">Soldes en attente <Icon name="chevron-right" className="h-4 w-4" /></Link>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Total attendu</div>
+            <div className="mt-1 text-2xl font-bold text-brand-navy">{formatPrice(data.tresorerie?.attendu)}</div>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Total encaissé</div>
+            <div className="mt-1 text-2xl font-bold text-brand-navy">{formatPrice(data.tresorerie?.encaisse)}</div>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Reste à recouvrer</div>
+            <div className="mt-1 text-2xl font-bold text-brand-navy">{formatPrice(data.tresorerie?.reste)}</div>
+          </div>
+        </div>
+        {(data.tresorerie?.formations || []).length ? (
+          <div className="table-wrap mt-5">
+            <table className="table">
+              <thead><tr><th>Formation</th><th>Soldés</th><th>Paiement partiel</th><th>Attendu</th><th>Encaissé</th><th>Reste</th><th></th></tr></thead>
+              <tbody>
+                {data.tresorerie.formations.map((row) => (
+                  <tr key={row.formation_id}>
+                    <td className="font-semibold text-brand-navy">{row.titre}</td>
+                    <td>{row.soldes}</td>
+                    <td>{row.partiels}</td>
+                    <td>{formatPrice(row.attendu)}</td>
+                    <td>{formatPrice(row.encaisse)}</td>
+                    <td className={`font-semibold ${row.reste > 0 ? 'text-red-600' : 'text-slate-500'}`}>{formatPrice(row.reste)}</td>
+                    <td className="text-right"><Link className="btn-ghost btn-sm" to={`/inscriptions?soldes=1&formation_id=${row.formation_id}`}>Soldes</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </div>
+
       <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-3">
         <div className="card xl:col-span-2">
           <h2 className="card-title"><span className="card-title-icon"><Icon name="chart-bar" /></span>Inscriptions — 14 derniers jours</h2>

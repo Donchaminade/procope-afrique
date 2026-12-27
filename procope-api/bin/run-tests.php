@@ -44,6 +44,8 @@ use App\Core\Env;
 use App\Models\ProjectApplication;
 use App\Services\HtmlSanitizer;
 use App\Services\Mailer;
+use App\Services\PaymentLedger;
+use App\Services\Pdf;
 
 Env::load($root . '/.env');
 
@@ -272,6 +274,21 @@ register_shutdown_function(static function () use (&$tempFiles): void {
                  OR author_name LIKE 'Test Témoignage%'"
         );
         // Compteurs anti-abus alimentés par la suite (IP locale uniquement)
+        $proofs = $pdo->query(
+            "SELECT payment_proof_path FROM inscriptions WHERE email LIKE '%@" . TEST_EMAIL_DOMAIN . "' AND payment_proof_path IS NOT NULL"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($proofs as $proof) {
+            @unlink(dirname(__DIR__) . '/storage/proofs/' . basename((string) $proof));
+        }
+        $compProofs = $pdo->query(
+            "SELECT p.proof_path FROM inscription_payments p
+               JOIN inscriptions i ON i.id = p.inscription_id
+              WHERE i.email LIKE '%@" . TEST_EMAIL_DOMAIN . "' AND p.proof_path IS NOT NULL"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($compProofs as $proof) {
+            @unlink(dirname(__DIR__) . '/storage/proofs/' . basename((string) $proof));
+        }
+        $pdo->exec("DELETE FROM inscriptions WHERE email LIKE '%@" . TEST_EMAIL_DOMAIN . "'");
         $pdo->exec("DELETE FROM rate_limits WHERE ip = '127.0.0.1'");
         $pdo->exec("DELETE FROM login_attempts WHERE ip = '127.0.0.1' AND success = 0");
     } catch (Throwable $e) {
@@ -852,6 +869,146 @@ T::assertTrue(count($parsed) === 2, 'parseNotifyList -> 2 adresses valides uniqu
 T::assertTrue($parsed[0] === 'procopeafrique@gmail.com', 'parseNotifyList -> 1re adresse normalisée');
 T::assertTrue($parsed[1] === 'chaminade.dondah.adjolou@gmail.com', 'parseNotifyList -> 2e adresse en minuscules');
 T::assertTrue(Mailer::parseNotifyList('') === [], 'parseNotifyList -> liste vide');
+
+$html = Mailer::template('rappel_paiement_partiel', [
+    'inscription'     => ['full_name' => 'Afi Test'],
+    'formation'       => $formation,
+    'amount_received' => 15000.0,
+    'reste'           => 10000.0,
+    'complement_url'  => 'https://procopeafrique.org/complement-paiement.html?token=abc',
+    'slots'           => [],
+]);
+T::assertContains('Afi Test', $html, 'template rappel_paiement_partiel -> nom rendu');
+T::assertContains('complement-paiement.html?token=abc', $html, 'template rappel_paiement_partiel -> lien de complément');
+
+// ---------------------------------------------------------------------
+T::section('10. Paiements partiels, complément, reçu et trésorerie');
+// ---------------------------------------------------------------------
+
+T::assertEquals(10000.0, PaymentLedger::remaining([
+    'formation_prix' => 25000, 'amount_received' => 15000,
+]), 'PaymentLedger::remaining -> 10 000');
+T::assertEquals('22890123456', PaymentLedger::normalizePhone('+228 90 12 34 56'), 'normalizePhone -> chiffres internationaux');
+T::assertEquals('Koffi', PaymentLedger::firstName('Koffi Exemple'), 'firstName -> premier mot');
+
+$dueBase = [
+    'statut' => 'paiement_partiel',
+    'email' => 'x@example.com',
+    'payment_reminder_count' => 0,
+    'validated_at' => date('Y-m-d H:i:s', strtotime('-4 days')),
+    'formation_id' => 1,
+];
+$settings = ['j1' => 3, 'j2' => 7, 'avant' => 3, 'max' => 3];
+T::assertTrue(PaymentLedger::reminderDue($dueBase, $settings), 'relance due à J+4 pour la 1re relance J+3');
+$dueBase['payment_reminder_count'] = 3;
+T::assertTrue(!PaymentLedger::reminderDue($dueBase, $settings), 'plafond de 3 relances -> plus de relance');
+$dueBase['payment_reminder_count'] = 0;
+$dueBase['validated_at'] = date('Y-m-d H:i:s', strtotime('-1 day'));
+T::assertTrue(!PaymentLedger::reminderDue($dueBase, $settings), 'J+1 < J+3 -> relance pas encore due');
+
+$treso = PaymentLedger::treasury();
+T::assertTrue(isset($treso['attendu'], $treso['encaisse'], $treso['reste'], $treso['formations']),
+    'treasury -> clés attendu/encaisse/reste/formations');
+T::assertTrue($treso['reste'] >= 0 && $treso['encaisse'] >= 0, 'treasury -> montants positifs');
+
+$receiptHtml = Pdf::receiptHtml([
+    'id' => 1, 'uuid' => 'test-uuid', 'full_name' => 'Afi Test',
+    'formation_titre' => 'Formation test', 'formation_prix' => 25000,
+    'formation_devise' => 'XOF', 'amount_received' => 25000,
+    'phone' => '+228 90 00 00 00', 'email' => 'afi@example.com',
+], [['statut' => 'valide', 'amount' => 15000, 'method' => 'mobile_money', 'paid_at' => date('Y-m-d H:i:s'), 'note' => 'Acompte'],
+    ['statut' => 'valide', 'amount' => 10000, 'method' => 'ecobank', 'paid_at' => date('Y-m-d H:i:s'), 'note' => 'Solde']]);
+T::assertContains('Reçu de paiement', $receiptHtml, 'receiptHtml -> titre');
+T::assertContains('Afi Test', $receiptHtml, 'receiptHtml -> nom');
+T::assertContains('Inscription soldée', $receiptHtml, 'receiptHtml -> statut soldé');
+
+$r = $anon->get('/api/inscriptions/complement/' . str_repeat('a', 64));
+T::assertStatus(404, $r, 'GET complément jeton inconnu -> 404');
+
+$formationId = (int) Database::run('SELECT id FROM formations WHERE inscriptions_ouvertes = 1 ORDER BY id DESC LIMIT 1')->fetchColumn();
+$testEmail = 'partiel-' . time() . '@' . TEST_EMAIL_DOMAIN;
+Database::run(
+    'INSERT INTO inscriptions
+        (uuid, formation_id, full_name, gender, phone, email, city, payment_method, payment_type,
+         amount_declared, amount_received, statut, payment_reminder_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+    [
+        sprintf('%s-%s', 'aaaaaaaa-bbbb-4ccc-8ddd', substr(md5($testEmail), 0, 12)),
+        $formationId, 'Afi Partiel Test', 'F', '+228 91 00 00 01', $testEmail, 'Lomé',
+        'mobile_money', 'partiel', 15000, 15000, 'paiement_partiel',
+    ]
+);
+$inscId = (int) Database::pdo()->lastInsertId();
+$token = PaymentLedger::ensureComplementToken($inscId);
+T::assertTrue((bool) preg_match('/^[a-f0-9]{64}$/', $token), 'ensureComplementToken -> jeton 64 hex');
+
+$r = $anon->get('/api/inscriptions/complement/' . $token);
+T::assertStatus(200, $r, 'GET complément jeton valide -> 200');
+$comp = json_decode($r['body'], true);
+T::assertEquals('Afi Partiel Test', $comp['full_name'] ?? null, 'GET complément -> nom');
+T::assertEquals(10000.0, (float) ($comp['reste'] ?? -1), 'GET complément -> reste 10 000');
+
+$png = tempnam(sys_get_temp_dir(), 'procope-comp-') . '.png';
+$tempFiles[] = $png;
+file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+$r = $anon->post('/api/inscriptions/complement/' . $token, ['multipart' => [
+    'amount_declared' => '10000',
+    'payment_proof'   => new CURLFile($png, 'image/png', 'complement.png'),
+]]);
+T::assertStatus(201, $r, 'POST complément -> 201');
+$pending = (int) Database::run(
+    "SELECT COUNT(*) FROM inscription_payments WHERE inscription_id = ? AND statut = 'en_attente'",
+    [$inscId]
+)->fetchColumn();
+T::assertEquals(1, $pending, 'POST complément -> 1 tranche en attente');
+
+$r = $anon->post('/api/inscriptions/complement/' . $token, ['multipart' => [
+    'amount_declared' => '10000',
+    'payment_proof'   => new CURLFile($png, 'image/png', 'complement.png'),
+]]);
+T::assertStatus(409, $r, 'POST complément déjà en attente -> 409');
+
+// Cumul admin : 15 000 + 10 000 = 25 000 -> soldé
+$paymentId = (int) Database::run(
+    "SELECT id FROM inscription_payments WHERE inscription_id = ? AND statut = 'en_attente' LIMIT 1",
+    [$inscId]
+)->fetchColumn();
+$page = $admin->get('/admin/inscriptions/' . $inscId);
+T::assertContains('Historique des versements', $page['body'], 'fiche inscription -> historique des versements');
+T::assertContains('Relancer sur WhatsApp', $page['body'], 'fiche paiement partiel -> bouton WhatsApp');
+if (!preg_match('/name="_csrf" value="([a-f0-9]+)"/', $page['body'], $csrfMatch)) {
+    T::ko('CSRF fiche inscription', 'jeton introuvable');
+} else {
+    $r = $admin->post('/admin/inscriptions/' . $inscId . '/payments/' . $paymentId . '/validate', ['form' => [
+        '_csrf'  => $csrfMatch[1],
+        'amount' => '10000',
+    ]]);
+    T::assertStatus(302, $r, 'validation complément admin -> 302');
+}
+$after = Database::run('SELECT statut, amount_received FROM inscriptions WHERE id = ?', [$inscId])->fetch();
+T::assertEquals('valide', $after['statut'] ?? null, 'cumul 15 000 + 10 000 -> statut valide');
+T::assertEquals(25000.0, (float) ($after['amount_received'] ?? 0), 'cumul -> amount_received 25 000');
+
+$r = $admin->get('/admin/inscriptions/' . $inscId . '/receipt');
+T::assertStatus(200, $r, 'reçu PDF admin -> 200');
+T::assertTrue(str_starts_with($r['body'], '%PDF'), 'reçu PDF admin -> magic bytes %PDF',
+    'début du corps : ' . bin2hex(substr($r['body'], 0, 8)));
+
+$r = $anon->get('/api/inscriptions/complement/' . $token . '/receipt');
+T::assertStatus(200, $r, 'reçu PDF public -> 200');
+T::assertTrue(str_starts_with($r['body'], '%PDF'), 'reçu PDF public -> magic bytes %PDF');
+
+$r = $admin->get('/admin/inscriptions?soldes=1');
+T::assertStatus(200, $r, 'filtre Soldes en attente -> 200');
+T::assertContains('Soldes en attente', $r['body'], 'liste inscriptions -> filtre Soldes en attente');
+
+$r = $admin->get('/admin');
+T::assertContains('Trésorerie', $r['body'], 'dashboard -> encart Trésorerie');
+T::assertContains('Reste à recouvrer', $r['body'], 'dashboard -> reste à recouvrer');
+
+$r = $admin->get('/admin/automations');
+T::assertContains('Rappel automatique de solde', $r['body'], 'automatisations -> toggle rappel de solde');
+T::assertContains('Plafond de relances', $r['body'], 'automatisations -> délais configurables');
 
 // ---------------------------------------------------------------------
 exit(T::summary());

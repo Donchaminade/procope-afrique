@@ -188,6 +188,14 @@ final class AutomationsController
             'template'    => 'temoignage_alerte',
             'icon'        => 'chat-bubble',
         ],
+        'rappel_paiement_partiel' => [
+            'label'       => 'Rappel automatique de solde',
+            'description' => 'Relance les participants en paiement partiel (délais configurables, plafond anti-spam) avec le lien de dépôt du complément.',
+            'recipient'   => 'participant',
+            'trigger'     => 'J+3 / J+7 après le paiement partiel, ou J-3 avant la formation',
+            'template'    => 'rappel_paiement_partiel',
+            'icon'        => 'banknotes',
+        ],
     ];
 
     /** Modèles de templates/mail/ (hors _base) : métadonnées de l'onglet Modèles. */
@@ -213,7 +221,13 @@ final class AutomationsController
         'payment' => [
             'label'       => 'Paiement vérifié (total ou partiel)',
             'description' => 'Confirme la réception du paiement, avec le reste à payer en cas de paiement partiel.',
-            'variables'   => 'inscription, formation, statut, amount_received, reste, slots',
+            'variables'   => 'inscription, formation, statut, amount_received, reste, slots, complement_url, receipt_url',
+            'recipient'   => 'participant',
+        ],
+        'rappel_paiement_partiel' => [
+            'label'       => 'Rappel automatique de solde',
+            'description' => 'Relance le participant en paiement partiel avec le reste à payer et le lien de dépôt du complément.',
+            'variables'   => 'full_name, formation, montant_recu, reste, prix, complement_url',
             'recipient'   => 'participant',
         ],
         'contact' => [
@@ -375,9 +389,19 @@ final class AutomationsController
                     . "<p><strong>Frais de participation :</strong> {{prix}}<br><strong>Reste à payer :</strong> {{reste}}</p>\n"
                     . "<p>Vos rendez-vous :<br>{{slots}}</p>\n"
                     . "<p><strong>Lieu :</strong> {{lieu}}</p>\n"
-                    . "<p>Pour compléter un éventuel solde, contactez-nous au {{contact_phone}}.</p>\n"
+                    . "<p>Pour compléter un éventuel solde, déposez votre preuve ici : {{complement_url}}</p>\n"
+                    . "<p>Si votre inscription est soldée, votre reçu : {{receipt_url}}</p>\n"
                     . "<p>L'équipe <strong>PROCOPE Afrique</strong></p>",
-                'variables' => ['full_name', 'formation', 'statut', 'montant_recu', 'reste', 'prix', 'lieu', 'slots', 'contact_phone'],
+                'variables' => ['full_name', 'formation', 'statut', 'montant_recu', 'reste', 'prix', 'lieu', 'slots', 'contact_phone', 'complement_url', 'receipt_url'],
+            ],
+            'rappel_paiement_partiel' => [
+                'subject'   => 'Rappel — solde de votre inscription — {{formation}}',
+                'body'      => "<p>Bonjour {{full_name}},</p>\n"
+                    . "<p>Votre inscription à la formation <strong>{{formation}}</strong> n'est pas encore soldée.</p>\n"
+                    . "<p><strong>Montant déjà payé :</strong> {{montant_recu}}<br><strong>Reste à payer :</strong> {{reste}}</p>\n"
+                    . "<p>Déposez votre preuve de complément ici : {{complement_url}}</p>\n"
+                    . "<p>L'équipe <strong>PROCOPE Afrique</strong></p>",
+                'variables' => ['full_name', 'formation', 'montant_recu', 'reste', 'prix', 'lieu', 'slots', 'contact_phone', 'complement_url'],
             ],
             'contact' => [
                 'subject'   => 'Nouveau message de contact — {{name}}',
@@ -592,6 +616,7 @@ final class AutomationsController
         'annonce_formation'   => 'Annonce formation',
         'renvoi_confirmation' => 'Renvoi confirmation',
         'rappel_paiement'     => 'Rappel paiement',
+        'rappel_paiement_partiel' => 'Relance solde',
         'offre_publiee'       => 'Annonce offre',
         'offre_rappel'        => 'Rappel offre',
         'offre_prolongee'     => 'Offre prolongée',
@@ -648,6 +673,7 @@ final class AutomationsController
             'logTypes'       => MailLog::types(),
             'logTypeLabels'  => self::LOG_TYPE_LABELS,
             'logsTotal'      => MailLog::countAll(),
+            'paymentReminder'=> \App\Services\PaymentLedger::reminderSettings(),
         ]);
     }
 
@@ -671,6 +697,23 @@ final class AutomationsController
                 ? "Envoi d'e-mails (interrupteur général)"
                 : (self::AUTO_MAILS[substr($key, 5)]['label'] ?? $key);
             flash('success', '« ' . $label . ' » ' . ($value === '1' ? 'activé.' : 'désactivé.'));
+            Response::redirect('/admin/automations');
+        }
+
+        if ($request->input('rappel_paiement_j1') !== null) {
+            foreach (['rappel_paiement_j1', 'rappel_paiement_j2', 'rappel_paiement_avant', 'rappel_paiement_max'] as $delayKey) {
+                $n = (int) ($request->input($delayKey, '0') ?? 0);
+                if ($delayKey === 'rappel_paiement_max') {
+                    $n = max(1, min(10, $n));
+                } elseif ($delayKey === 'rappel_paiement_avant') {
+                    $n = max(0, min(60, $n));
+                } else {
+                    $n = max(1, min(90, $n));
+                }
+                Setting::set($delayKey, (string) $n);
+            }
+            Audit::log('automations.payment_reminder_delays', 'settings');
+            flash('success', 'Délais des rappels de solde enregistrés.');
             Response::redirect('/admin/automations');
         }
 
@@ -855,6 +898,15 @@ final class AutomationsController
                 'amount_received' => 15000.0,
                 'reste'           => 10000.0,
                 'slots'           => $slots,
+                'complement_url'  => $siteUrl . '/complement-paiement.html?token=exemple',
+            ],
+            'rappel_paiement_partiel' => [
+                'inscription'     => $inscription,
+                'formation'       => $formation,
+                'amount_received' => 15000.0,
+                'reste'           => 10000.0,
+                'slots'           => $slots,
+                'complement_url'  => $siteUrl . '/complement-paiement.html?token=exemple',
             ],
             'contact' => [
                 'contact_id'   => 7,

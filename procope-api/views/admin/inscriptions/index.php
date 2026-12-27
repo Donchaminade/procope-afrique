@@ -1,11 +1,13 @@
 <?php
 /** Variables : $result (rows,total,page,pages), $filters, $formations */
+use App\Services\PaymentLedger;
 use App\Models\Inscription;
 
 $query = static function (array $overrides = []) use ($filters): string {
     return http_build_query(array_filter(array_merge($filters, $overrides), fn ($v) => $v !== null && $v !== ''));
 };
 
+$soldesView = !empty($filters['soldes']);
 $badgeClasses = [
     'preinscrit'       => 'bg-indigo-50 text-indigo-700 ring-indigo-200',
     'preuve_recue'     => 'bg-amber-50 text-amber-700 ring-amber-200',
@@ -25,11 +27,17 @@ $badgeClasses = [
         </h1>
         <p class="mt-1 text-sm text-slate-500">Filtrez, consultez et validez les candidatures.</p>
     </div>
-    <?php if (\App\Services\Auth::isAtLeast('admin')): ?>
-        <a class="btn-secondary" href="/admin/inscriptions/export?<?= e($query()) ?>">
-            <?= icon('download', 'h-5 w-5') ?> Exporter Excel
+    <div class="flex flex-wrap gap-2">
+        <a class="btn-secondary <?= !empty($filters['soldes']) ? 'ring-2 ring-brand-orange' : '' ?>"
+           href="/admin/inscriptions?soldes=1">
+            <?= icon('banknotes', 'h-5 w-5') ?> Soldes en attente
         </a>
-    <?php endif; ?>
+        <?php if (\App\Services\Auth::isAtLeast('admin')): ?>
+            <a class="btn-secondary" href="/admin/inscriptions/export?<?= e($query()) ?>">
+                <?= icon('download', 'h-5 w-5') ?> Exporter Excel
+            </a>
+        <?php endif; ?>
+    </div>
 </div>
 
 <!-- Filtres -->
@@ -91,8 +99,11 @@ $badgeClasses = [
             <table class="table">
                 <thead>
                 <tr>
-                    <th>#</th><th>Candidat</th><th>Téléphone</th><th>Ville</th>
-                    <th>Paiement</th><th>Preuve</th><th>Statut</th><th>Date</th>
+                    <th>#</th><th>Candidat</th><th>Téléphone</th>
+                    <?php if (!$soldesView): ?><th>Ville</th><th>Paiement</th><th>Preuve</th><?php endif; ?>
+                    <th>Statut</th>
+                    <?php if ($soldesView): ?><th>Reste</th><?php endif; ?>
+                    <th>Date</th>
                     <th class="text-right">Actions</th>
                 </tr>
                 </thead>
@@ -115,6 +126,7 @@ $badgeClasses = [
                             </div>
                         </td>
                         <td class="whitespace-nowrap"><?= e($row['phone']) ?></td>
+                        <?php if (!$soldesView): ?>
                         <td><?= e($row['city'] ?? '—') ?></td>
                         <td class="whitespace-nowrap">
                             <?= $row['payment_method'] === 'mobile_money' ? 'Mobile Money'
@@ -129,13 +141,31 @@ $badgeClasses = [
                                 <span class="text-slate-400">—</span>
                             <?php endif; ?>
                         </td>
+                        <?php endif; ?>
                         <td>
                             <span class="badge <?= $badgeClasses[$row['statut']] ?? 'bg-slate-100 text-slate-600 ring-slate-300' ?>">
                                 <?= e(Inscription::STATUT_LABELS[$row['statut']]) ?>
                             </span>
                         </td>
+                        <?php if ($soldesView): ?>
+                            <td class="whitespace-nowrap font-semibold text-red-600">
+                                <?= format_price(PaymentLedger::remaining($row), ($row['formation_devise'] ?? 'XOF') === 'XOF' ? 'F CFA' : $row['formation_devise']) ?>
+                            </td>
+                        <?php endif; ?>
                         <td class="whitespace-nowrap text-slate-500"><?= format_datetime($row['created_at']) ?></td>
-                        <td class="text-right">
+                        <td class="whitespace-nowrap text-right">
+                            <?php if ($row['statut'] === 'paiement_partiel'): ?>
+                                <?php
+                                PaymentLedger::ensureComplementToken((int) $row['id']);
+                                $rowFresh = \App\Models\Inscription::find((int) $row['id']) ?: $row;
+                                $wa = PaymentLedger::whatsappUrl($rowFresh);
+                                ?>
+                                <?php if ($wa): ?>
+                                    <a class="btn-icon" href="<?= e($wa) ?>" target="_blank" rel="noopener" title="Relancer sur WhatsApp">
+                                        <?= icon('phone', 'h-4 w-4') ?>
+                                    </a>
+                                <?php endif; ?>
+                            <?php endif; ?>
                             <a class="btn-icon" href="/admin/inscriptions/<?= (int) $row['id'] ?>" title="Voir le détail">
                                 <?= icon('eye', 'h-4 w-4') ?>
                             </a>

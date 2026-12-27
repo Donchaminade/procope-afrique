@@ -26,6 +26,33 @@ function nextId(store, key) {
   return id;
 }
 
+function treasuryFromStore(store) {
+  const byFormation = {};
+  let attendu = 0;
+  let encaisse = 0;
+  let reste = 0;
+  store.inscriptions.forEach((row) => {
+    if (row.statut === 'refuse') return;
+    const fid = row.formation_id;
+    if (!byFormation[fid]) {
+      byFormation[fid] = { formation_id: fid, titre: row.formation_titre, soldes: 0, partiels: 0, attendu: 0, encaisse: 0, reste: 0 };
+    }
+    const prix = Number(row.formation_prix || 0);
+    const received = Number(row.amount_received || 0);
+    const lineAttendu = ['valide', 'paiement_partiel'].includes(row.statut) ? prix : 0;
+    const lineReste = row.statut === 'paiement_partiel' || (row.statut === 'valide' && received < prix) ? Math.max(0, prix - received) : 0;
+    attendu += lineAttendu;
+    encaisse += received;
+    reste += lineReste;
+    byFormation[fid].attendu += lineAttendu;
+    byFormation[fid].encaisse += received;
+    byFormation[fid].reste += lineReste;
+    if (row.statut === 'valide') byFormation[fid].soldes += 1;
+    if (row.statut === 'paiement_partiel') byFormation[fid].partiels += 1;
+  });
+  return { attendu, encaisse, reste, formations: Object.values(byFormation) };
+}
+
 function match(path, pattern) {
   const keys = [];
   const regex = new RegExp(`^${pattern.replace(/:([a-zA-Z]+)/g, (_, key) => {
@@ -83,7 +110,8 @@ function pngPlaceholder() {
 function filterInscriptions(store, query) {
   return store.inscriptions.filter((row) => {
     if (query.formation_id && Number(row.formation_id) !== Number(query.formation_id)) return false;
-    if (query.statut && row.statut !== query.statut) return false;
+    if (query.soldes === '1' && row.statut !== 'paiement_partiel') return false;
+    if (query.soldes !== '1' && query.statut && row.statut !== query.statut) return false;
     if (query.q) {
       const q = String(query.q).toLowerCase();
       const hay = `${row.full_name} ${row.phone} ${row.email || ''}`.toLowerCase();
@@ -164,6 +192,7 @@ export async function mockRequest(method, path, { body, query } = {}) {
       appelsOuverts: store.calls.filter((c) => Number(c.is_published) && !c.archived_at).length,
       depotsTotal: store.depots.length,
       depotsRetenus: store.depots.filter((d) => d.statut === 'retenue').length,
+      tresorerie: treasuryFromStore(store),
     });
   }
 
@@ -262,7 +291,10 @@ export async function mockRequest(method, path, { body, query } = {}) {
 
   // Inscriptions
   if (method === 'GET' && path === '/api/admin/inscriptions') {
-    const rows = filterInscriptions(store, q);
+    const rows = filterInscriptions(store, q).map((row) => ({
+      ...row,
+      whatsapp_url: row.statut === 'paiement_partiel' ? `https://wa.me/${String(row.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent('Bonjour ' + String(row.full_name || '').split(' ')[0])}` : null,
+    }));
     return ok({ ...paginate(rows, q.page), formations: store.formations.map((f) => ({ id: f.id, titre: f.titre, archived_at: f.archived_at })) });
   }
   if (method === 'GET' && path === '/api/admin/inscriptions/export') {
@@ -274,7 +306,12 @@ export async function mockRequest(method, path, { body, query } = {}) {
     if (method === 'GET' && p) {
       const inscription = store.inscriptions.find((i) => i.id === Number(p.id));
       if (!inscription) fail('Inscription introuvable', 404);
-      return ok({ inscription, mails: store.mailLogs.filter((m) => m.inscription_id === inscription.id) });
+      return ok({
+        inscription,
+        payments: inscription.payments || (inscription.amount_received ? [{ id: 1, amount: inscription.amount_received, statut: 'valide', paid_at: inscription.validated_at, validator_name: inscription.validator_name, note: 'Versement enregistré' }] : []),
+        whatsappUrl: inscription.statut === 'paiement_partiel' ? `https://wa.me/${String(inscription.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent('Bonjour')}` : null,
+        mails: store.mailLogs.filter((m) => m.inscription_id === inscription.id),
+      });
     }
   }
   {
@@ -308,8 +345,27 @@ export async function mockRequest(method, path, { body, query } = {}) {
       inscription.statut = amount >= Number(inscription.formation_prix) ? 'valide' : 'paiement_partiel';
       inscription.validated_at = new Date().toISOString().slice(0, 19).replace('T', ' ');
       inscription.validator_name = 'Aperçu local';
+      inscription.payments = [...(inscription.payments || []), { id: Date.now(), amount, statut: 'valide', paid_at: inscription.validated_at, validator_name: 'Aperçu local', note: 'Premier versement' }];
       saveStore(store);
       return ok({ message: 'Paiement validé.' });
+    }
+  }
+  {
+    const p = match(path, '/api/admin/inscriptions/:id/add-payment');
+    if (method === 'POST' && p) {
+      const inscription = store.inscriptions.find((i) => i.id === Number(p.id));
+      const amount = Number(jsonBody.amount);
+      inscription.amount_received = Number(inscription.amount_received || 0) + amount;
+      inscription.statut = inscription.amount_received >= Number(inscription.formation_prix) ? 'valide' : 'paiement_partiel';
+      inscription.payments = [...(inscription.payments || []), { id: Date.now(), amount, statut: 'valide', paid_at: new Date().toISOString().slice(0, 19).replace('T', ' '), validator_name: 'Aperçu local', note: jsonBody.note || 'Complément' }];
+      saveStore(store);
+      return ok({ message: inscription.statut === 'valide' ? 'Complément enregistré : inscription soldée.' : 'Complément enregistré.' });
+    }
+  }
+  {
+    const p = match(path, '/api/admin/inscriptions/:id/receipt');
+    if (method === 'GET' && p) {
+      return { blob: pdfBlob('Reçu de paiement'), filename: `recu-${p.id}.pdf`, mime: 'application/pdf' };
     }
   }
   {
@@ -1130,12 +1186,23 @@ export async function mockRequest(method, path, { body, query } = {}) {
       logTypes: [...new Set(store.mailLogs.map((l) => l.type))],
       logTypeLabels: Object.fromEntries(Object.entries(TEMPLATES).map(([k, v]) => [k, v.label])),
       logsTotal: store.mailLogs.length,
+      paymentReminder: {
+        j1: Number(store.settings.rappel_paiement_j1 || 3),
+        j2: Number(store.settings.rappel_paiement_j2 || 7),
+        avant: Number(store.settings.rappel_paiement_avant || 3),
+        max: Number(store.settings.rappel_paiement_max || 3),
+      },
     });
   }
   if (method === 'POST' && path === '/api/admin/automations') {
     if (jsonBody.key === 'mail_enabled') store.settings.mail_enabled = jsonBody.value ? '1' : '0';
     else if (String(jsonBody.key || '').startsWith('auto_')) {
       store.toggles[jsonBody.key.replace(/^auto_/, '')] = Boolean(jsonBody.value);
+    } else if (jsonBody.rappel_paiement_j1) {
+      store.settings.rappel_paiement_j1 = String(jsonBody.rappel_paiement_j1);
+      store.settings.rappel_paiement_j2 = String(jsonBody.rappel_paiement_j2);
+      store.settings.rappel_paiement_avant = String(jsonBody.rappel_paiement_avant);
+      store.settings.rappel_paiement_max = String(jsonBody.rappel_paiement_max);
     }
     saveStore(store);
     return ok({ message: 'Réglage enregistré.' });

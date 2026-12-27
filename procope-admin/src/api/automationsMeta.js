@@ -18,6 +18,7 @@ export const AUTO_MAILS = {
   depot_refuse: { label: 'Dépôt non retenu', description: 'Message respectueux au porteur non retenu. Envoyé uniquement quand le statut CHANGE vers « Refusée ».', recipient: 'candidat', trigger: 'Dépôt passé au statut « Refusée »', template: 'depot_refuse', icon: 'x-circle' },
   temoignage_recu: { label: 'Accusé de réception de témoignage', description: "Confirme à l'auteur que son témoignage a bien été reçu et qu'il sera lu avant publication.", recipient: 'auteur', trigger: 'Nouveau témoignage (si un e-mail a été indiqué)', template: 'temoignage_recu', icon: 'check-circle' },
   temoignage_alerte: { label: 'Alerte nouveau témoignage', description: "Prévient l'équipe qu'un témoignage public attend une validation.", recipient: 'equipe', trigger: 'Nouveau témoignage reçu via le site', template: 'temoignage_alerte', icon: 'chat-bubble' },
+  rappel_paiement_partiel: { label: 'Rappel automatique de solde', description: 'Relance les participants en paiement partiel (délais configurables, plafond anti-spam) avec le lien de dépôt du complément.', recipient: 'participant', trigger: 'J+3 / J+7 après le paiement partiel, ou J-3 avant la formation', template: 'rappel_paiement_partiel', icon: 'banknotes' },
 };
 
 export const TEMPLATES = {
@@ -40,4 +41,5 @@ export const TEMPLATES = {
   depot_refuse: { label: 'Dépôt non retenu', description: 'Informe le porteur non retenu.', variables: 'full_name, project_name', recipient: 'candidat' },
   temoignage_recu: { label: 'Accusé de réception de témoignage', description: 'Confirme la réception d’un témoignage.', variables: 'author_name', recipient: 'auteur' },
   temoignage_alerte: { label: 'Alerte nouveau témoignage', description: "Prévient l'équipe.", variables: 'author_name, quote', recipient: 'equipe' },
+  rappel_paiement_partiel: { label: 'Rappel automatique de solde', description: 'Relance le participant en paiement partiel avec le reste à payer et le lien de dépôt du complément.', variables: 'full_name, formation, montant_recu, reste, prix, complement_url', recipient: 'participant' },
 };

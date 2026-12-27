@@ -111,6 +111,15 @@ export default function AutomationsIndex() {
                   <button className="btn-secondary" type="button" onClick={async () => { const res = await apiPost('/api/admin/emplois/reminders/run', {}); flash.show('success', res.message); }}>Exécuter les rappels</button>
                 </div>
               ) : null}
+              {key === 'rappel_paiement_partiel' ? (
+                <form className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200 sm:grid-cols-4" onSubmit={async (e) => { e.preventDefault(); const fd = new FormData(e.target); const res = await apiPost('/api/admin/automations', { rappel_paiement_j1: fd.get('rappel_paiement_j1'), rappel_paiement_j2: fd.get('rappel_paiement_j2'), rappel_paiement_avant: fd.get('rappel_paiement_avant'), rappel_paiement_max: fd.get('rappel_paiement_max') }); flash.show('success', res.message); load(); }}>
+                  <div><label className="label" htmlFor="rp-j1">1re relance (J+)</label><input className="input" id="rp-j1" type="number" name="rappel_paiement_j1" min="1" max="90" defaultValue={data.paymentReminder?.j1 || 3} /></div>
+                  <div><label className="label" htmlFor="rp-j2">2e relance (J+)</label><input className="input" id="rp-j2" type="number" name="rappel_paiement_j2" min="1" max="90" defaultValue={data.paymentReminder?.j2 || 7} /></div>
+                  <div><label className="label" htmlFor="rp-avant">Avant formation (J-)</label><input className="input" id="rp-avant" type="number" name="rappel_paiement_avant" min="0" max="60" defaultValue={data.paymentReminder?.avant || 3} /></div>
+                  <div><label className="label" htmlFor="rp-max">Plafond de relances</label><input className="input" id="rp-max" type="number" name="rappel_paiement_max" min="1" max="10" defaultValue={data.paymentReminder?.max || 3} /></div>
+                  <div className="col-span-2 sm:col-span-4"><button className="btn-secondary" type="submit">Enregistrer les délais</button></div>
+                </form>
+              ) : null}
               {open[key] && key === 'projet_publie' ? (
                 <form className="mt-4 flex flex-col gap-3 rounded-xl bg-slate-50 p-4 sm:flex-row" onSubmit={async (e) => { e.preventDefault(); const id = new FormData(e.target).get('project_id'); const res = await apiPost(`/api/admin/projets/${id}/announce`, {}); flash.show('success', res.message); }}>
                   <select className="input flex-1" name="project_id" required><option value="">— Choisir un projet —</option>{(data.projects || []).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select>

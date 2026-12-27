@@ -21,6 +21,7 @@ if (PHP_SAPI !== 'cli') {
 
 use App\Core\Env;
 use App\Services\JobNotifier;
+use App\Services\PaymentReminderNotifier;
 
 $root = dirname(__DIR__);
 
@@ -58,6 +59,21 @@ if (!$processed) {
 } else {
     foreach ($processed as $title => [$sent, $total]) {
         echo "Rappel envoyé — « $title » : $sent/$total destinataire(s)\n";
+    }
+}
+
+try {
+    $paymentReminders = PaymentReminderNotifier::processDueReminders();
+} catch (Throwable $e) {
+    echo 'ERREUR rappels paiement : ' . $e->getMessage() . "\n";
+    exit(1);
+}
+
+if (!$paymentReminders) {
+    echo "Aucun rappel de solde dû (toggle désactivé, plafond atteint, délais non écoulés ou verrou actif).\n";
+} else {
+    foreach ($paymentReminders as $row) {
+        echo 'Relance solde — #' . $row['id'] . ' ' . $row['name'] . ' : ' . ($row['sent'] ? 'envoyée' : 'non envoyée') . "\n";
     }
 }
 echo '[' . date('Y-m-d H:i:s') . "] run-automations : terminé\n";

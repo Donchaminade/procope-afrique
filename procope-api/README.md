@@ -165,6 +165,9 @@ par `public/assets/admin.js` (données passées via attributs `data-*`, compatib
 |---------|-------|-------------|
 | `GET` | `/api/formations/active` | Formation ouverte (titre, intro, programme, prix, lieu, créneaux) + options du formulaire ; `{open:false, message}` sinon |
 | `POST` | `/api/inscriptions` | Inscription multipart (champs + `payment_proof` optionnel) ; statut `preinscrit` ou `preuve_recue` ; envoie les mails |
+| `GET` | `/api/inscriptions/complement/{token}` | Infos du solde (nom, formation, déjà payé, reste) pour le dépôt de complément |
+| `POST` | `/api/inscriptions/complement/{token}` | Dépôt de la preuve de complément + montant déclaré (`amount_declared`, `payment_proof`) |
+| `GET` | `/api/inscriptions/complement/{token}/receipt` | Reçu PDF si l'inscription est soldée |
 | `POST` | `/api/contacts` | Message du formulaire de contact (`name`, `email?`, `phone?`, `subject?`, `message`) ; honeypot + rate-limit 5/h/IP ; notifie l'équipe |
 | `GET` | `/api/offres` | Offres d'emploi publiées non clôturées (titre, slug, contrat, lieu, salaire, clôture, extrait, `image` = URL de l'affiche principale ou null) |
 | `GET` | `/api/offres/{slug}` | Détail complet d'une offre publiée (404 si dépubliée/inexistante) + `images` (galerie, affiche principale en premier) |
@@ -184,6 +187,14 @@ Quatre e-mails automatiques, **désactivés par défaut** (à activer dans Admin
 | `auto_candidature_emploi` | Candidature reçue | Le candidat (accusé de réception) |
 
 L'alerte interne « nouvelle candidature » suit le toggle des alertes internes existant (`auto_alerte_equipe`). Le rappel J-5 est traité par `bin/run-automations.php` (cron) ou, à défaut, par le déclencheur opportuniste de `GET /api/offres`.
+
+## Paiements partiels (upgrade-014)
+
+- Historique des tranches dans `inscription_payments` ; un complément s'additionne à `amount_received` et bascule en `valide` dès que le cumul atteint le prix.
+- Jeton `complement_token` : page publique `complement-paiement.html?token=…` pour déposer la 2e preuve.
+- Relances automatiques (`auto_rappel_paiement_partiel`, délais J+3 / J+7 / J-3, plafond) via `PaymentReminderNotifier` dans `bin/run-automations.php`.
+- Reçu PDF (`/admin/inscriptions/{id}/receipt`) dès que l'inscription est soldée.
+- `bin/apply-upgrade-014.php` est idempotent.
 
 ## Affiches des offres d'emploi (upgrade-006)
 
