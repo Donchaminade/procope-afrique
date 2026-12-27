@@ -103,6 +103,10 @@ CREATE TABLE IF NOT EXISTS inscriptions (
     payment_type        ENUM('total', 'partiel') NOT NULL DEFAULT 'total',
     amount_declared     DECIMAL(12,2) NULL COMMENT 'Montant que le candidat déclare avoir payé',
     amount_received     DECIMAL(12,2) NULL COMMENT 'Montant vérifié saisi par l''admin',
+    payment_reminder_count INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Nombre de relances automatiques de solde déjà envoyées',
+    last_payment_reminder_at DATETIME NULL COMMENT 'Date de la dernière relance automatique de solde',
+    complement_token    CHAR(64) NULL COMMENT 'Jeton unique pour le dépôt public de preuve de complément',
+    complement_token_expires_at DATETIME NULL COMMENT 'Expiration du jeton de complément',
     payment_proof_path  VARCHAR(255) NULL,
     payment_proof_mime  VARCHAR(100) NULL,
     payment_proof_name  VARCHAR(190) NULL,
@@ -118,9 +122,33 @@ CREATE TABLE IF NOT EXISTS inscriptions (
     created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_insc_formation (formation_id, statut),
     KEY idx_insc_phone (formation_id, phone),
+    UNIQUE KEY uq_insc_complement_token (complement_token),
     CONSTRAINT fk_insc_formation FOREIGN KEY (formation_id)
         REFERENCES formations (id) ON DELETE RESTRICT,
     CONSTRAINT fk_insc_validator FOREIGN KEY (validated_by)
+        REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- Historique des tranches de paiement (inscriptions)
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS inscription_payments (
+    id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    inscription_id  INT UNSIGNED NOT NULL,
+    amount          DECIMAL(12,2) NOT NULL,
+    method          ENUM('mobile_money', 'ecobank', 'autre') NULL,
+    proof_path      VARCHAR(255) NULL,
+    proof_mime      VARCHAR(100) NULL,
+    proof_name      VARCHAR(190) NULL,
+    paid_at         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    validated_by    INT UNSIGNED NULL,
+    note            VARCHAR(255) NULL,
+    statut          ENUM('en_attente', 'valide') NOT NULL DEFAULT 'valide',
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_ip_insc (inscription_id, statut),
+    CONSTRAINT fk_ip_inscription FOREIGN KEY (inscription_id)
+        REFERENCES inscriptions (id) ON DELETE CASCADE,
+    CONSTRAINT fk_ip_validator FOREIGN KEY (validated_by)
         REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

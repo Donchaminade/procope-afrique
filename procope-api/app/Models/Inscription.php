@@ -26,7 +26,7 @@ final class Inscription
 
         $offset = max(0, ($page - 1) * $perPage);
         $rows = Database::run(
-            "SELECT i.*, f.titre AS formation_titre
+            "SELECT i.*, f.titre AS formation_titre, f.prix AS formation_prix, f.devise AS formation_devise
                FROM inscriptions i
                JOIN formations f ON f.id = i.formation_id
              $where
@@ -60,7 +60,9 @@ final class Inscription
             $conditions[] = 'i.formation_id = ?';
             $params[] = (int) $filters['formation_id'];
         }
-        if (!empty($filters['statut']) && in_array($filters['statut'], self::STATUTS, true)) {
+        if (!empty($filters['soldes'])) {
+            $conditions[] = "i.statut = 'paiement_partiel'";
+        } elseif (!empty($filters['statut']) && in_array($filters['statut'], self::STATUTS, true)) {
             $conditions[] = 'i.statut = ?';
             $params[] = $filters['statut'];
         }
@@ -146,6 +148,63 @@ final class Inscription
               WHERE id = ?',
             [$amountReceived, $statut, $userId > 0 ? $userId : null, $id]
         );
+    }
+
+    public static function saveComplementToken(int $id, string $token, string $expiresAt): void
+    {
+        Database::run(
+            'UPDATE inscriptions SET complement_token = ?, complement_token_expires_at = ? WHERE id = ?',
+            [$token, $expiresAt, $id]
+        );
+    }
+
+    public static function findByComplementToken(string $token): ?array
+    {
+        return Database::run(
+            'SELECT i.*, f.titre AS formation_titre, f.prix AS formation_prix, f.devise AS formation_devise,
+                    f.lieu AS formation_lieu, f.contact_phone AS formation_contact
+               FROM inscriptions i
+               JOIN formations f ON f.id = i.formation_id
+              WHERE i.complement_token = ?',
+            [$token]
+        )->fetch() ?: null;
+    }
+
+    public static function markPaymentReminderSent(int $id): void
+    {
+        Database::run(
+            'UPDATE inscriptions
+                SET payment_reminder_count = payment_reminder_count + 1,
+                    last_payment_reminder_at = NOW()
+              WHERE id = ?',
+            [$id]
+        );
+    }
+
+    /** Inscriptions en paiement partiel éligibles à une relance (e-mail présent). */
+    public static function partialWithEmail(): array
+    {
+        return Database::run(
+            "SELECT i.*, f.titre AS formation_titre, f.prix AS formation_prix, f.devise AS formation_devise,
+                    f.lieu AS formation_lieu, f.contact_phone AS formation_contact
+               FROM inscriptions i
+               JOIN formations f ON f.id = i.formation_id
+              WHERE i.statut = 'paiement_partiel'
+                AND i.email IS NOT NULL AND i.email != ''
+              ORDER BY i.id ASC"
+        )->fetchAll();
+    }
+
+    /** Lignes nécessaires au calcul de trésorerie (lecture seule). */
+    public static function treasuryRows(): array
+    {
+        return Database::run(
+            "SELECT i.id, i.formation_id, i.statut, i.amount_received,
+                    f.titre AS formation_titre, f.prix AS formation_prix, f.devise AS formation_devise
+               FROM inscriptions i
+               JOIN formations f ON f.id = i.formation_id
+              WHERE i.statut != 'refuse'"
+        )->fetchAll();
     }
 
     /** Inscriptions par jour sur les N derniers jours (dashboard, lecture seule). */
