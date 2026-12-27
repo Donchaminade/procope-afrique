@@ -1,5 +1,5 @@
 <?php
-/** Variables : $inscription, $mails */
+/** Variables : $inscription, $mails, $payments, $whatsappUrl */
 use App\Models\Inscription;
 
 $modules = $inscription['modules'] ? (array) json_decode($inscription['modules'], true) : [];
@@ -200,24 +200,49 @@ $row = static function (string $label, string $valueHtml): string {
                     <?php endif; ?>
                 <?php endif; ?>
             </dl>
-            <form method="post" action="/admin/inscriptions/<?= (int) $inscription['id'] ?>/validate-payment"
-                  class="space-y-3" data-loading-submit data-loading-label="Validation…">
-                <?= csrf_field() ?>
-                <div>
-                    <label class="label" for="vp-amount">Montant reçu (<?= e($deviseLabel) ?>) *</label>
-                    <input class="input" id="vp-amount" type="number" name="amount_received" min="1" step="1" required
-                           value="<?= $inscription['amount_received'] !== null
-                               ? e((string) (int) $inscription['amount_received'])
-                               : ($inscription['amount_declared'] !== null ? e((string) (int) $inscription['amount_declared']) : '') ?>">
-                </div>
-                <button class="btn-primary w-full" type="submit">
-                    <?= icon('shield-check', 'h-4 w-4') ?> Vérifier et valider
-                </button>
-            </form>
+            <?php if ($inscription['statut'] === 'paiement_partiel'): ?>
+                <form method="post" action="/admin/inscriptions/<?= (int) $inscription['id'] ?>/add-payment"
+                      class="space-y-3" data-loading-submit data-loading-label="Enregistrement…">
+                    <?= csrf_field() ?>
+                    <div>
+                        <label class="label" for="vp-amount">Montant de ce versement (<?= e($deviseLabel) ?>) *</label>
+                        <input class="input" id="vp-amount" type="number" name="amount" min="1" step="1" required
+                               placeholder="Ex. <?= (int) max(0, $prixFormation - (float) ($inscription['amount_received'] ?? 0)) ?>">
+                    </div>
+                    <div>
+                        <label class="label" for="vp-note">Note</label>
+                        <input class="input" id="vp-note" type="text" name="note" maxlength="255" placeholder="Complément reçu">
+                    </div>
+                    <button class="btn-primary w-full" type="submit">
+                        <?= icon('shield-check', 'h-4 w-4') ?> Enregistrer le complément
+                    </button>
+                </form>
+            <?php else: ?>
+                <form method="post" action="/admin/inscriptions/<?= (int) $inscription['id'] ?>/validate-payment"
+                      class="space-y-3" data-loading-submit data-loading-label="Validation…">
+                    <?= csrf_field() ?>
+                    <div>
+                        <label class="label" for="vp-amount">Montant reçu (<?= e($deviseLabel) ?>) *</label>
+                        <input class="input" id="vp-amount" type="number" name="amount_received" min="1" step="1" required
+                               value="<?= $inscription['amount_received'] !== null
+                                   ? e((string) (int) $inscription['amount_received'])
+                                   : ($inscription['amount_declared'] !== null ? e((string) (int) $inscription['amount_declared']) : '') ?>">
+                    </div>
+                    <button class="btn-primary w-full" type="submit">
+                        <?= icon('shield-check', 'h-4 w-4') ?> Vérifier et valider
+                    </button>
+                </form>
+            <?php endif; ?>
+            <?php if ($inscription['statut'] === 'valide'): ?>
+                <a class="btn-secondary mt-3 w-full" href="/admin/inscriptions/<?= (int) $inscription['id'] ?>/receipt">
+                    <?= icon('document-text', 'h-4 w-4') ?> Télécharger le reçu PDF
+                </a>
+            <?php endif; ?>
             <p class="mt-3 flex items-start gap-2 text-xs text-slate-400">
                 <?= icon('information-circle', 'h-4 w-4 shrink-0') ?>
-                Montant reçu ≥ prix : statut « Validé » + mail de confirmation.
-                Montant inférieur : statut « Paiement partiel » + mail avec le reste à payer.
+                Montant reçu ≥ prix : statut « Validé » + mail de confirmation + reçu PDF.
+                Montant inférieur : statut « Paiement partiel » + mail avec le lien de complément.
+                Un versement complémentaire s'additionne au montant déjà reçu.
             </p>
         </div>
 
@@ -268,6 +293,11 @@ $row = static function (string $label, string $valueHtml): string {
                                 <?= icon('banknotes', 'h-4 w-4') ?> Envoyer le rappel de paiement (reste à payer)
                             </button>
                         </form>
+                        <?php if (!empty($whatsappUrl)): ?>
+                            <a class="btn-secondary w-full" href="<?= e($whatsappUrl) ?>" target="_blank" rel="noopener">
+                                <?= icon('phone', 'h-4 w-4') ?> Relancer sur WhatsApp
+                            </a>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
                 <p class="mt-3 flex items-start gap-2 text-xs text-slate-400">
@@ -280,6 +310,49 @@ $row = static function (string $label, string $valueHtml): string {
                     <?= icon('exclamation-triangle', 'h-4 w-4 shrink-0 text-amber-400') ?>
                     Aucune adresse e-mail renseignée pour ce candidat : envoi impossible.
                 </p>
+            <?php endif; ?>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">
+                <span class="card-title-icon"><?= icon('banknotes', 'h-5 w-5') ?></span>
+                Historique des versements
+            </h2>
+            <?php if (!empty($payments)): ?>
+                <ul class="divide-y divide-slate-100">
+                    <?php foreach ($payments as $payment): ?>
+                        <li class="py-2.5 text-sm">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="font-semibold text-brand-navy"><?= format_price($payment['amount'], $deviseLabel) ?></span>
+                                <span class="badge <?= $payment['statut'] === 'valide' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-amber-50 text-amber-700 ring-amber-200' ?>">
+                                    <?= $payment['statut'] === 'valide' ? 'Validé' : 'En attente' ?>
+                                </span>
+                            </div>
+                            <div class="mt-1 text-xs text-slate-500">
+                                <?= format_datetime($payment['paid_at']) ?>
+                                <?= $payment['validator_name'] ? ' — ' . e($payment['validator_name']) : '' ?>
+                                <?= $payment['note'] ? ' — ' . e($payment['note']) : '' ?>
+                            </div>
+                            <?php if ($payment['proof_path']): ?>
+                                <a class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-blue"
+                                   href="/admin/inscriptions/<?= (int) $inscription['id'] ?>/payments/<?= (int) $payment['id'] ?>/proof" target="_blank">
+                                    <?= icon('paper-clip', 'h-3.5 w-3.5') ?> Voir la preuve
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($payment['statut'] === 'en_attente'): ?>
+                                <form method="post" action="/admin/inscriptions/<?= (int) $inscription['id'] ?>/payments/<?= (int) $payment['id'] ?>/validate"
+                                      class="mt-2 flex gap-2" data-loading-submit data-loading-label="Validation…">
+                                    <?= csrf_field() ?>
+                                    <input class="input" type="number" name="amount" min="1" step="1" required
+                                           value="<?= e((string) (int) $payment['amount']) ?>">
+                                    <button class="btn-primary btn-sm shrink-0" type="submit">Valider</button>
+                                </form>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <p class="text-sm text-slate-400">Aucun versement historisé pour le moment.</p>
             <?php endif; ?>
         </div>
 

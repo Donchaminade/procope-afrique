@@ -7,11 +7,14 @@ use App\Core\Response;
 use App\Core\View;
 use App\Models\Formation;
 use App\Models\Inscription;
+use App\Models\InscriptionPayment;
 use App\Models\MailLog;
 use App\Services\Audit;
 use App\Services\Auth;
 use App\Services\Exporter;
 use App\Services\Mailer;
+use App\Services\PaymentLedger;
+use App\Services\Pdf;
 use App\Services\Uploader;
 
 final class InscriptionsController
@@ -35,9 +38,18 @@ final class InscriptionsController
         $inscription = Inscription::find((int) $request->params['id'])
             ?: Response::abort(404, 'Inscription introuvable');
 
+        if ($inscription['statut'] === 'paiement_partiel') {
+            PaymentLedger::ensureComplementToken((int) $inscription['id']);
+            $inscription = Inscription::find((int) $inscription['id']) ?: $inscription;
+        }
+        PaymentLedger::backfillHistory($inscription);
+
         View::render('inscriptions/show', [
             'title'       => 'Inscription — ' . $inscription['full_name'],
             'inscription' => $inscription,
+            'payments'    => InscriptionPayment::forInscription((int) $inscription['id']),
+            'whatsappUrl' => $inscription['statut'] === 'paiement_partiel'
+                ? PaymentLedger::whatsappUrl($inscription) : null,
             'mails'       => MailLog::forInscription((int) $inscription['id']),
         ]);
     }
@@ -101,43 +113,113 @@ final class InscriptionsController
             Response::redirect('/admin/inscriptions/' . $id);
         }
 
-        $statut = $amountReceived >= $prix ? 'valide' : 'paiement_partiel';
-        Inscription::recordPayment($id, $amountReceived, $statut, (int) Auth::user()['id']);
+        $result = PaymentLedger::recordValidatedPayment(
+            $inscription,
+            $amountReceived,
+            (int) Auth::user()['id'],
+            'set',
+            $inscription['payment_method'] ?? null,
+            'Premier versement vérifié'
+        );
+        $statut = $result['statut'];
         Audit::log('inscription.validate_payment', 'inscription', $id, [
             'from'            => $inscription['statut'],
             'to'              => $statut,
-            'amount_received' => $amountReceived,
+            'amount_received' => $result['amount_received'],
             'prix'            => $prix,
         ]);
 
-        $mailAllowed = Mailer::autoEnabled($statut === 'valide' ? 'paiement_confirme' : 'paiement_partiel');
-        if ($inscription['email'] && $mailAllowed) {
-            $formation = Formation::find((int) $inscription['formation_id']);
-            $mailData = [
-                'inscription'     => $inscription,
-                'formation'       => $formation,
-                'statut'          => $statut,
-                'amount_received' => $amountReceived,
-                'reste'           => max(0.0, $prix - $amountReceived),
-                'slots'           => $formation ? Formation::slots((int) $formation['id']) : [],
-            ];
-            $html = Mailer::template('payment', $mailData);
-            $subject = Mailer::subjectFor('payment', $mailData, $statut === 'valide'
-                ? 'Votre inscription est confirmée — ' . ($formation['titre'] ?? 'Formation PROCOPE')
-                : 'Paiement partiel reçu — ' . ($formation['titre'] ?? 'Formation PROCOPE'));
-            Mailer::send(
-                $inscription['email'],
-                $subject,
-                $html,
-                $statut === 'valide' ? 'paiement_confirme' : 'paiement_partiel',
-                $id
-            );
-        }
+        $fresh = Inscription::find($id) ?: $inscription;
+        $this->notifyPayment($fresh, $statut, $result['amount_received'], $result['reste']);
 
         flash('success', $statut === 'valide'
             ? 'Paiement complet vérifié : inscription validée.'
             : 'Paiement partiel enregistré : reste à payer '
-                . format_price($prix - $amountReceived, $inscription['formation_devise'] === 'XOF' ? 'F CFA' : $inscription['formation_devise']) . '.');
+                . format_price($result['reste'], $inscription['formation_devise'] === 'XOF' ? 'F CFA' : $inscription['formation_devise']) . '.');
+        Response::redirect('/admin/inscriptions/' . $id);
+    }
+
+    /** POST /admin/inscriptions/{id}/add-payment — versement complémentaire (s'additionne). */
+    public function addPayment(Request $request): void
+    {
+        $id = (int) $request->params['id'];
+        $inscription = Inscription::find($id) ?: Response::abort(404, 'Inscription introuvable');
+        if ($inscription['statut'] !== 'paiement_partiel') {
+            flash('error', 'Le versement complémentaire est réservé aux inscriptions en paiement partiel.');
+            Response::redirect('/admin/inscriptions/' . $id);
+        }
+
+        $raw = str_replace([' ', ','], ['', '.'], $request->input('amount', '') ?? '');
+        $amount = is_numeric($raw) ? round((float) $raw, 2) : -1.0;
+        if ($amount <= 0) {
+            flash('error', 'Montant du complément invalide : saisissez un montant supérieur à 0.');
+            Response::redirect('/admin/inscriptions/' . $id);
+        }
+
+        $note = mb_substr((string) ($request->input('note', '') ?? ''), 0, 255);
+        $result = PaymentLedger::recordValidatedPayment(
+            $inscription,
+            $amount,
+            (int) Auth::user()['id'],
+            'add',
+            $request->input('method') ?: ($inscription['payment_method'] ?? null),
+            $note !== '' ? $note : 'Versement complémentaire'
+        );
+        Audit::log('inscription.add_payment', 'inscription', $id, [
+            'added'           => $amount,
+            'amount_received' => $result['amount_received'],
+            'to'              => $result['statut'],
+        ]);
+
+        $fresh = Inscription::find($id) ?: $inscription;
+        $this->notifyPayment($fresh, $result['statut'], $result['amount_received'], $result['reste']);
+
+        flash('success', $result['statut'] === 'valide'
+            ? 'Complément enregistré : inscription soldée.'
+            : 'Complément enregistré : reste à payer '
+                . format_price($result['reste'], $inscription['formation_devise'] === 'XOF' ? 'F CFA' : $inscription['formation_devise']) . '.');
+        Response::redirect('/admin/inscriptions/' . $id);
+    }
+
+    /** POST /admin/inscriptions/{id}/payments/{pid}/validate — valide une preuve de complément. */
+    public function validatePendingPayment(Request $request): void
+    {
+        $id = (int) $request->params['id'];
+        $pid = (int) $request->params['pid'];
+        $inscription = Inscription::find($id) ?: Response::abort(404, 'Inscription introuvable');
+        $payment = InscriptionPayment::find($pid);
+        if (!$payment || (int) $payment['inscription_id'] !== $id || $payment['statut'] !== 'en_attente') {
+            Response::abort(404, 'Versement en attente introuvable');
+        }
+
+        $raw = str_replace([' ', ','], ['', '.'], $request->input('amount', '') ?? '');
+        $amount = is_numeric($raw) ? round((float) $raw, 2) : (float) $payment['amount'];
+        if ($amount <= 0) {
+            flash('error', 'Montant du complément invalide.');
+            Response::redirect('/admin/inscriptions/' . $id);
+        }
+
+        $result = PaymentLedger::validatePending(
+            $inscription,
+            $payment,
+            $amount,
+            (int) Auth::user()['id'],
+            'Complément validé'
+        );
+        Audit::log('inscription.validate_complement', 'inscription', $id, [
+            'payment_id'      => $pid,
+            'amount'          => $amount,
+            'amount_received' => $result['amount_received'],
+            'to'              => $result['statut'],
+        ]);
+
+        $fresh = Inscription::find($id) ?: $inscription;
+        $this->notifyPayment($fresh, $result['statut'], $result['amount_received'], $result['reste']);
+
+        flash('success', $result['statut'] === 'valide'
+            ? 'Complément validé : inscription soldée.'
+            : 'Complément validé : reste à payer '
+                . format_price($result['reste'], $inscription['formation_devise'] === 'XOF' ? 'F CFA' : $inscription['formation_devise']) . '.');
         Response::redirect('/admin/inscriptions/' . $id);
     }
 
@@ -183,6 +265,8 @@ final class InscriptionsController
                 flash('error', 'Le rappel de paiement est réservé aux inscriptions en statut « Paiement partiel ».');
                 Response::redirect('/admin/inscriptions/' . $id);
             }
+            PaymentLedger::ensureComplementToken($id);
+            $inscription = Inscription::find($id) ?: $inscription;
             $received = (float) ($inscription['amount_received'] ?? $inscription['amount_declared'] ?? 0);
             $mailData = [
                 'inscription'     => $inscription,
@@ -191,6 +275,7 @@ final class InscriptionsController
                 'amount_received' => $received,
                 'reste'           => max(0.0, $prix - $received),
                 'slots'           => $slots,
+                'complement_url'  => PaymentLedger::complementUrl($inscription),
             ];
             $html = Mailer::template('payment', $mailData);
             $subject = Mailer::subjectFor('payment', $mailData,
@@ -236,6 +321,40 @@ final class InscriptionsController
         exit;
     }
 
+    public function paymentProof(Request $request): void
+    {
+        $inscription = Inscription::find((int) $request->params['id'])
+            ?: Response::abort(404, 'Inscription introuvable');
+        $payment = InscriptionPayment::find((int) $request->params['pid']);
+        if (!$payment || (int) $payment['inscription_id'] !== (int) $inscription['id'] || !$payment['proof_path']) {
+            Response::abort(404, 'Aucune preuve enregistrée pour ce versement.');
+        }
+        $path = Uploader::proofFullPath($payment['proof_path']);
+        if (!is_file($path)) {
+            Response::abort(404, 'Fichier de preuve introuvable sur le serveur.');
+        }
+
+        header('Content-Type: ' . ($payment['proof_mime'] ?: 'application/octet-stream'));
+        header('Content-Length: ' . (string) filesize($path));
+        header('Content-Disposition: inline; filename="complement-' . (int) $payment['id']
+            . '.' . pathinfo($path, PATHINFO_EXTENSION) . '"');
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+        readfile($path);
+        exit;
+    }
+
+    public function receipt(Request $request): void
+    {
+        $inscription = Inscription::find((int) $request->params['id'])
+            ?: Response::abort(404, 'Inscription introuvable');
+        if ($inscription['statut'] !== 'valide') {
+            Response::abort(409, 'Le reçu est disponible une fois l\'inscription soldée.');
+        }
+        PaymentLedger::backfillHistory($inscription);
+        Pdf::downloadReceipt($inscription, InscriptionPayment::forInscription((int) $inscription['id']));
+    }
+
     public function export(Request $request): void
     {
         Audit::log('inscriptions.export', 'inscription', null, $this->filters($request));
@@ -247,9 +366,40 @@ final class InscriptionsController
         return [
             'formation_id' => (int) ($request->input('formation_id', '') ?? 0) ?: null,
             'statut'       => $request->input('statut', '') ?: null,
+            'soldes'       => $request->input('soldes', '') === '1' ? '1' : null,
             'q'            => $request->input('q', '') ?: null,
             'from'         => $request->input('from', '') ?: null,
             'to'           => $request->input('to', '') ?: null,
         ];
+    }
+
+    private function notifyPayment(array $inscription, string $statut, float $amountReceived, float $reste): void
+    {
+        $mailAllowed = Mailer::autoEnabled($statut === 'valide' ? 'paiement_confirme' : 'paiement_partiel');
+        if (!$inscription['email'] || !$mailAllowed) {
+            return;
+        }
+        $formation = Formation::find((int) $inscription['formation_id']);
+        $mailData = [
+            'inscription'     => $inscription,
+            'formation'       => $formation,
+            'statut'          => $statut,
+            'amount_received' => $amountReceived,
+            'reste'           => $reste,
+            'slots'           => $formation ? Formation::slots((int) $formation['id']) : [],
+            'complement_url'  => $statut === 'paiement_partiel' ? PaymentLedger::complementUrl($inscription) : null,
+            'receipt_url'     => $statut === 'valide' ? PaymentLedger::receiptPublicUrl($inscription) : null,
+        ];
+        $html = Mailer::template('payment', $mailData);
+        $subject = Mailer::subjectFor('payment', $mailData, $statut === 'valide'
+            ? 'Votre inscription est confirmée — ' . ($formation['titre'] ?? 'Formation PROCOPE')
+            : 'Paiement partiel reçu — ' . ($formation['titre'] ?? 'Formation PROCOPE'));
+        Mailer::send(
+            $inscription['email'],
+            $subject,
+            $html,
+            $statut === 'valide' ? 'paiement_confirme' : 'paiement_partiel',
+            (int) $inscription['id']
+        );
     }
 }

@@ -3,7 +3,7 @@
  * Variables : $stats, $perDay, $byGender, $active, $activeSlots, $latest,
  *             $caTotal, $caActive, $resteAEncaisser, $archivedCount, $placesRestantes,
  *             $offresPubliees, $dossiersTotal, $soonestOffer, $candidatsRetenus,
- *             $projetsPublies, $appelsOuverts, $depotsTotal, $depotsRetenus
+ *             $projetsPublies, $appelsOuverts, $depotsTotal, $depotsRetenus, $tresorerie
  */
 use App\Models\Inscription;
 
@@ -245,6 +245,63 @@ $genderData = [
             <div class="text-sm text-slate-500">Dépôts retenus</div>
         </div>
     </div>
+</div>
+
+<!-- Trésorerie -->
+<?php $treso = $tresorerie ?? ['attendu' => 0, 'encaisse' => 0, 'reste' => 0, 'formations' => []]; ?>
+<div class="card mt-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title mb-0">
+            <span class="card-title-icon"><?= icon('banknotes', 'h-5 w-5') ?></span>
+            Trésorerie
+        </h2>
+        <a href="/admin/inscriptions?soldes=1" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-blue transition hover:text-brand-navy">
+            Soldes en attente <?= icon('chevron-right', 'h-4 w-4') ?>
+        </a>
+    </div>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Total attendu</div>
+            <div class="mt-1 text-2xl font-bold text-brand-navy"><?= format_price($treso['attendu']) ?></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Total encaissé</div>
+            <div class="mt-1 text-2xl font-bold text-brand-navy"><?= format_price($treso['encaisse']) ?></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Reste à recouvrer</div>
+            <div class="mt-1 text-2xl font-bold text-brand-navy"><?= format_price($treso['reste']) ?></div>
+        </div>
+    </div>
+    <?php if (!empty($treso['formations'])): ?>
+        <div class="table-wrap mt-5">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Formation</th><th>Soldés</th><th>Paiement partiel</th>
+                    <th>Attendu</th><th>Encaissé</th><th>Reste</th><th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($treso['formations'] as $row): ?>
+                    <tr>
+                        <td class="font-semibold text-brand-navy"><?= e($row['titre']) ?></td>
+                        <td><?= (int) $row['soldes'] ?></td>
+                        <td><?= (int) $row['partiels'] ?></td>
+                        <td><?= format_price($row['attendu']) ?></td>
+                        <td><?= format_price($row['encaisse']) ?></td>
+                        <td class="font-semibold <?= $row['reste'] > 0 ? 'text-red-600' : 'text-slate-500' ?>"><?= format_price($row['reste']) ?></td>
+                        <td class="text-right">
+                            <a class="btn-ghost btn-sm" href="/admin/inscriptions?soldes=1&formation_id=<?= (int) $row['formation_id'] ?>">
+                                Soldes
+                            </a>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
 </div>
 
 <!-- Graphiques -->

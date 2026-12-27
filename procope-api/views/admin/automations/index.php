@@ -2,7 +2,7 @@
 /**
  * Variables : $mailEnabled, $smtpConfigured, $smtpHost, $autoMails, $toggles,
  * $templates, $overrides, $defaults, $formations, $offers, $projects, $logs, $logFilters,
- * $logTypes, $logTypeLabels, $logsTotal
+ * $logTypes, $logTypeLabels, $logsTotal, $paymentReminder
  */
 
 /** Libellé lisible d'un type de destinataire. */
@@ -158,6 +158,32 @@ $toggleForm = static function (string $key, bool $checked, string $label): strin
                     <?php endif; ?>
                 </div>
             </div>
+
+            <?php if ($key === 'rappel_paiement_partiel'): ?>
+                <?php $pr = $paymentReminder ?? ['j1' => 3, 'j2' => 7, 'avant' => 3, 'max' => 3]; ?>
+                <form method="post" action="/admin/automations" class="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200 sm:grid-cols-4">
+                    <?= csrf_field() ?>
+                    <div>
+                        <label class="label" for="rp-j1">1re relance (J+)</label>
+                        <input class="input" id="rp-j1" type="number" name="rappel_paiement_j1" min="1" max="90" value="<?= (int) $pr['j1'] ?>">
+                    </div>
+                    <div>
+                        <label class="label" for="rp-j2">2e relance (J+)</label>
+                        <input class="input" id="rp-j2" type="number" name="rappel_paiement_j2" min="1" max="90" value="<?= (int) $pr['j2'] ?>">
+                    </div>
+                    <div>
+                        <label class="label" for="rp-avant">Avant formation (J-)</label>
+                        <input class="input" id="rp-avant" type="number" name="rappel_paiement_avant" min="0" max="60" value="<?= (int) $pr['avant'] ?>">
+                    </div>
+                    <div>
+                        <label class="label" for="rp-max">Plafond de relances</label>
+                        <input class="input" id="rp-max" type="number" name="rappel_paiement_max" min="1" max="10" value="<?= (int) $pr['max'] ?>">
+                    </div>
+                    <div class="col-span-2 sm:col-span-4">
+                        <button class="btn-secondary" type="submit"><?= icon('check', 'h-4 w-4') ?> Enregistrer les délais</button>
+                    </div>
+                </form>
+            <?php endif; ?>
 
             <?php if ($key === 'nouvelle_formation'): ?>
                 <div id="announce-block" class="mt-4 hidden rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-200">
