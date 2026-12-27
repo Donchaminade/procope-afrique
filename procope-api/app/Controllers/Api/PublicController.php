@@ -18,8 +18,11 @@ use App\Models\JobOfferImage;
 use App\Models\ProjectApplication;
 use App\Models\ProjectImage;
 use App\Models\Testimonial;
+use App\Models\InscriptionPayment;
 use App\Services\JobNotifier;
 use App\Services\Mailer;
+use App\Services\PaymentLedger;
+use App\Services\Pdf;
 use App\Services\Security;
 use App\Services\Uploader;
 
@@ -271,6 +274,7 @@ final class PublicController
         if (random_int(1, 20) === 1) {
             try {
                 JobNotifier::processDueReminders();
+                \App\Services\PaymentReminderNotifier::processDueReminders();
             } catch (\Throwable) {
                 // silencieux : l'API publique reste disponible quoi qu'il arrive
             }
@@ -1003,6 +1007,107 @@ final class PublicController
             $alertSubject = Mailer::subjectFor('alert', $alertData, 'Nouvelle inscription — ' . $fullName);
             Mailer::notifyTeam($alertSubject, $alert, 'alerte_equipe', $id);
         }
+    }
+
+    /** GET /api/inscriptions/complement/{token} — infos utiles pour le dépôt de solde. */
+    public function showComplement(Request $request): void
+    {
+        $inscription = PaymentLedger::findByToken((string) ($request->params['token'] ?? ''));
+        if (!$inscription || !PaymentLedger::tokenIsUsable($inscription)) {
+            Response::json(['error' => 'Lien de complément invalide ou expiré.'], 404);
+        }
+
+        $pending = InscriptionPayment::pendingForInscription((int) $inscription['id']);
+        Response::json([
+            'ok'              => true,
+            'full_name'       => $inscription['full_name'],
+            'formation'       => $inscription['formation_titre'],
+            'prix'            => (float) $inscription['formation_prix'],
+            'devise'          => $inscription['formation_devise'] ?? 'XOF',
+            'amount_received' => (float) ($inscription['amount_received'] ?? 0),
+            'reste'           => PaymentLedger::remaining($inscription),
+            'statut'          => $inscription['statut'],
+            'pending'         => count($pending) > 0,
+            'receipt'         => $inscription['statut'] === 'valide',
+        ]);
+    }
+
+    /** POST /api/inscriptions/complement/{token} — dépôt de la 2e preuve + montant déclaré. */
+    public function submitComplement(Request $request): void
+    {
+        $ip = $request->ip();
+        if (($request->input('website') ?? '') !== '') {
+            Response::json(['ok' => true, 'message' => 'Preuve enregistrée.']);
+        }
+        if (Security::rateLimited($ip, 'complement', 8, 60)) {
+            Response::json(['error' => 'Trop de tentatives depuis votre connexion. Réessayez dans une heure.'], 429);
+        }
+        Security::recordHit($ip, 'complement');
+
+        $inscription = PaymentLedger::findByToken((string) ($request->params['token'] ?? ''));
+        if (!$inscription || !PaymentLedger::tokenIsUsable($inscription)) {
+            Response::json(['error' => 'Lien de complément invalide ou expiré.'], 404);
+        }
+        if ($inscription['statut'] === 'valide') {
+            Response::json(['error' => 'Cette inscription est déjà soldée.'], 409);
+        }
+        if ($inscription['statut'] !== 'paiement_partiel') {
+            Response::json(['error' => 'Aucun solde en attente pour cette inscription.'], 409);
+        }
+        if (InscriptionPayment::pendingForInscription((int) $inscription['id'])) {
+            Response::json(['error' => 'Une preuve de complément est déjà en cours de vérification.'], 409);
+        }
+
+        $raw = str_replace([' ', ','], ['', '.'], $request->input('amount_declared', '') ?? '');
+        $amount = is_numeric($raw) ? round((float) $raw, 2) : -1.0;
+        $reste = PaymentLedger::remaining($inscription);
+        if ($amount <= 0) {
+            Response::json(['error' => 'Indiquez le montant du complément.', 'fields' => [
+                'amount_declared' => 'Montant invalide.',
+            ]], 422);
+        }
+
+        $file = $request->file('payment_proof');
+        if (!$file) {
+            Response::json(['error' => 'Joignez la preuve de paiement du complément.', 'fields' => [
+                'payment_proof' => 'Preuve obligatoire.',
+            ]], 422);
+        }
+
+        try {
+            $proof = Uploader::storeProof($file);
+        } catch (\RuntimeException $e) {
+            Response::json(['error' => $e->getMessage()], 422);
+        }
+
+        InscriptionPayment::create([
+            'inscription_id' => (int) $inscription['id'],
+            'amount'         => $amount,
+            'method'         => $inscription['payment_method'] ?? null,
+            'proof_path'     => $proof['path'],
+            'proof_mime'     => $proof['mime'],
+            'proof_name'     => $proof['original'],
+            'note'           => 'Complément déclaré : ' . $amount . ' (reste attendu ' . $reste . ')',
+            'statut'         => 'en_attente',
+        ]);
+
+        Response::json([
+            'ok'      => true,
+            'message' => 'Preuve de complément reçue. Votre solde sera confirmé après vérification.',
+        ], 201);
+    }
+
+    /** GET /api/inscriptions/complement/{token}/receipt — reçu PDF si inscription soldée. */
+    public function complementReceipt(Request $request): void
+    {
+        $inscription = PaymentLedger::findByToken((string) ($request->params['token'] ?? ''));
+        if (!$inscription || !PaymentLedger::tokenIsUsable($inscription)) {
+            Response::json(['error' => 'Lien invalide ou expiré.'], 404);
+        }
+        if ($inscription['statut'] !== 'valide') {
+            Response::json(['error' => 'Le reçu est disponible une fois l\'inscription soldée.'], 409);
+        }
+        Pdf::downloadReceipt($inscription, InscriptionPayment::forInscription((int) $inscription['id']));
     }
 
     private static function uuid4(): string

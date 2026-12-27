@@ -99,6 +99,9 @@ $router = new Router();
 // API publique (JSON, CORS)
 $router->get('/api/formations/active', [PublicController::class, 'activeFormation']);
 $router->post('/api/inscriptions', [PublicController::class, 'createInscription']);
+$router->get('/api/inscriptions/complement/{token}/receipt', [PublicController::class, 'complementReceipt']);
+$router->get('/api/inscriptions/complement/{token}', [PublicController::class, 'showComplement']);
+$router->post('/api/inscriptions/complement/{token}', [PublicController::class, 'submitComplement']);
 $router->post('/api/contacts', [PublicController::class, 'createContact']);
 $router->get('/api/offres', [PublicController::class, 'listOffers']);
 $router->get('/api/offres/{slug}', [PublicController::class, 'showOffer']);
@@ -226,8 +229,12 @@ $router->get('/admin/inscriptions/export', [InscriptionsController::class, 'expo
 $router->get('/admin/inscriptions/{id}', [InscriptionsController::class, 'show'], $auth);
 $router->post('/admin/inscriptions/{id}/status', [InscriptionsController::class, 'updateStatus'], $authPost);
 $router->post('/admin/inscriptions/{id}/validate-payment', [InscriptionsController::class, 'validatePayment'], $authPost);
+$router->post('/admin/inscriptions/{id}/add-payment', [InscriptionsController::class, 'addPayment'], $authPost);
+$router->post('/admin/inscriptions/{id}/payments/{pid}/validate', [InscriptionsController::class, 'validatePendingPayment'], $authPost);
+$router->get('/admin/inscriptions/{id}/payments/{pid}/proof', [InscriptionsController::class, 'paymentProof'], $auth);
 $router->post('/admin/inscriptions/{id}/send-mail', [InscriptionsController::class, 'sendMail'], $authPost);
 $router->get('/admin/inscriptions/{id}/proof', [InscriptionsController::class, 'proof'], $auth);
+$router->get('/admin/inscriptions/{id}/receipt', [InscriptionsController::class, 'receipt'], $auth);
 
 $router->get('/admin/temoignages', [TestimonialsController::class, 'index'], $auth);
 $router->get('/admin/temoignages/create', [TestimonialsController::class, 'create'], $auth);

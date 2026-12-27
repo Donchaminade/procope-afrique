@@ -34,6 +34,7 @@ final class Mailer
         'offre_publiee', 'offre_rappel', 'offre_prolongee', 'candidature_emploi',
         'candidature_retenue', 'candidature_refusee',
         'projet_publie',
+        'rappel_paiement_partiel',
     ];
 
     /**
@@ -114,6 +115,8 @@ final class Mailer
             'offre_rappel'    => 'Postuler maintenant',
             'offre_prolongee' => "Voir l'offre et postuler",
             'projet_publie'   => 'Voir le projet',
+            'payment'         => 'Déposer ma preuve de complément',
+            'rappel_paiement_partiel' => 'Déposer ma preuve de complément',
         ];
         if (isset($ctaLabels[$name])) {
             $before = '';
@@ -124,10 +127,11 @@ final class Mailer
                     . ' width="536" style="width:100%;max-width:536px;height:auto;border-radius:8px;display:block;"></p>';
             }
             $after = '';
-            if (!empty($data['cta_url'])) {
+            $ctaUrl = (string) ($data['cta_url'] ?? $data['complement_url'] ?? '');
+            if ($ctaUrl !== '' && !(($name === 'payment') && (($data['statut'] ?? '') === 'valide'))) {
                 $after = '<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto;">'
                     . '<tr><td align="center" style="border-radius:10px;background:#f5a623;">'
-                    . '<a href="' . e((string) $data['cta_url']) . '" style="display:inline-block;padding:16px 44px;'
+                    . '<a href="' . e($ctaUrl) . '" style="display:inline-block;padding:16px 44px;'
                     . 'font-size:18px;font-weight:bold;color:#062a4d;text-decoration:none;border-radius:10px;">'
                     . $ctaLabels[$name] . '</a></td></tr></table>';
             }
@@ -222,10 +226,18 @@ final class Mailer
                 'statut'    => ($data['statut'] ?? '') === 'valide' ? 'Validée' : 'Refusée',
             ],
             'payment' => $common + [
-                'full_name'    => (string) ($data['inscription']['full_name'] ?? ''),
-                'statut'       => ($data['statut'] ?? '') === 'valide' ? 'inscription validée' : 'paiement partiel',
-                'montant_recu' => isset($data['amount_received']) ? $fmt((float) $data['amount_received']) : '—',
-                'reste'        => isset($data['reste']) ? $fmt((float) $data['reste']) : '—',
+                'full_name'      => (string) ($data['inscription']['full_name'] ?? ''),
+                'statut'         => ($data['statut'] ?? '') === 'valide' ? 'inscription validée' : 'paiement partiel',
+                'montant_recu'   => isset($data['amount_received']) ? $fmt((float) $data['amount_received']) : '—',
+                'reste'          => isset($data['reste']) ? $fmt((float) $data['reste']) : '—',
+                'complement_url' => (string) ($data['complement_url'] ?? ''),
+                'receipt_url'    => (string) ($data['receipt_url'] ?? ''),
+            ],
+            'rappel_paiement_partiel' => $common + [
+                'full_name'      => (string) ($data['inscription']['full_name'] ?? ''),
+                'montant_recu'   => isset($data['amount_received']) ? $fmt((float) $data['amount_received']) : '—',
+                'reste'          => isset($data['reste']) ? $fmt((float) $data['reste']) : '—',
+                'complement_url' => (string) ($data['complement_url'] ?? ''),
             ],
             'contact' => [
                 'contact_id' => (string) (int) ($data['contact_id'] ?? 0),
