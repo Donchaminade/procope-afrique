@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { apiGet } from '../api/index.js';
 import { ROLE_LABELS, SITE_URL } from '../constants.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { pageTitle } from '../pageTitle.js';
 import { initials } from '../utils.js';
 import Icon from './Icon.jsx';
 
@@ -16,10 +17,24 @@ export default function Layout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [counts, setCounts] = useState({ newMessages: 0, pendingTestimonials: 0 });
+  const title = pageTitle(location.pathname);
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [open]);
+
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     apiGet('/api/admin/nav-counts').then((data) => {
@@ -35,28 +50,39 @@ export default function Layout() {
       : 'bg-white/10 text-slate-300 ring-white/20';
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-[100dvh]">
       <div
         id="sidebar-overlay"
-        className={`fixed inset-0 z-30 bg-brand-navy/50 backdrop-blur-sm lg:hidden ${open ? '' : 'hidden'}`}
+        className={`fixed inset-0 z-30 bg-brand-navy/50 lg:hidden ${open ? '' : 'hidden'}`}
         onClick={() => setOpen(false)}
+        aria-hidden={!open}
       />
 
       <aside
         id="sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-gradient-to-b from-brand-navy to-[#041d36] transition-transform duration-300 ease-in-out lg:translate-x-0 ${open ? '' : '-translate-x-full'}`}
+        className={`safe-drawer fixed inset-y-0 left-0 z-40 flex w-full max-w-sm flex-col bg-gradient-to-b from-brand-navy to-[#041d36] transition-transform duration-300 ease-in-out lg:w-72 lg:max-w-none lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <div className="flex items-center gap-3 px-6 pb-6 pt-7">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-md">
-            <img src="/logo.png" alt="Logo PROCOPE" className="h-full w-full object-contain" />
+        <div className="flex items-center justify-between gap-3 px-5 pb-5 pt-5 lg:px-6 lg:pb-6 lg:pt-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-md">
+              <img src="/logo.png" alt="Logo PROCOPE" className="h-full w-full object-contain" />
+            </div>
+            <div className="leading-tight">
+              <div className="text-lg font-bold tracking-wide text-white">PROCOPE</div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-orange">Back-office</div>
+            </div>
           </div>
-          <div className="leading-tight">
-            <div className="text-lg font-bold tracking-wide text-white">PROCOPE</div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-orange">Back-office</div>
-          </div>
+          <button
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-white ring-1 ring-inset ring-white/20 lg:hidden"
+            aria-label="Fermer le menu"
+            onClick={() => setOpen(false)}
+          >
+            <Icon name="x-mark" className="h-6 w-6" />
+          </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-3">
           <NavLink to="/" end className={({ isActive }) => navClass(isActive)}>
             <Icon name="home" className="h-5 w-5 shrink-0" /> Tableau de bord
           </NavLink>
@@ -134,37 +160,41 @@ export default function Layout() {
           <button
             type="button"
             onClick={async () => { await logout(); navigate('/login'); }}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-300 ring-1 ring-inset ring-white/15 transition hover:bg-white/10 hover:text-white"
+            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-300 ring-1 ring-inset ring-white/15 transition hover:bg-white/10 hover:text-white"
           >
             <Icon name="logout" className="h-5 w-5" /> Se déconnecter
           </button>
         </div>
       </aside>
 
-      <div className="flex h-screen flex-col lg:pl-72">
-        <header className="z-20 flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="flex h-[100dvh] flex-col lg:pl-72">
+        <header className="safe-header sticky top-0 z-20 flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white py-2.5 lg:hidden">
           <button
             id="sidebar-toggle"
             type="button"
-            aria-label="Ouvrir le menu"
+            aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-expanded={open}
+            aria-controls="sidebar"
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-brand-navy ring-1 ring-inset ring-slate-200 transition hover:bg-slate-100"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-brand-navy ring-1 ring-inset ring-slate-200 transition hover:bg-slate-100"
           >
-            <Icon name="menu" className="h-6 w-6" />
+            <Icon name={open ? 'x-mark' : 'menu'} className="h-6 w-6" />
           </button>
-          <img src="/logo.png" alt="" className="h-8 w-8 object-contain" />
-          <span className="text-base font-bold text-brand-navy">PROCOPE <span className="text-brand-orange">Admin</span></span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-bold text-brand-navy">{title}</p>
+            <p className="truncate text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-orange">PROCOPE Admin</p>
+          </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <main className="safe-main min-w-0 flex-1 overflow-x-clip overflow-y-auto px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
           <Outlet />
         </main>
 
-        <footer className="flex shrink-0 flex-col items-center justify-between gap-1.5 border-t border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-10">
-          <p>&copy; {new Date().getFullYear()} PROCOPE Afrique — Tous droits réservés.</p>
-          <p className="flex items-center gap-3">
+        <footer className="safe-footer flex shrink-0 flex-col items-center justify-between gap-1.5 border-t border-slate-200 bg-white py-2.5 text-xs text-slate-400 sm:flex-row sm:px-6 lg:px-10">
+          <p className="text-center sm:text-left">&copy; {new Date().getFullYear()} PROCOPE Afrique — Tous droits réservés.</p>
+          <p className="flex flex-wrap items-center justify-center gap-3">
             <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 font-semibold text-slate-500">Admin v1.0</span>
-            <a href={SITE_URL} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-medium transition hover:text-brand-blue">
+            <a href={SITE_URL} target="_blank" rel="noopener" className="inline-flex min-h-[44px] items-center gap-1 font-medium transition hover:text-brand-blue md:min-h-0">
               <Icon name="paper-airplane" className="h-3.5 w-3.5" /> Voir le site public
             </a>
           </p>

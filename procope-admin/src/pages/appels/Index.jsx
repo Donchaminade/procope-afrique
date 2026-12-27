@@ -5,6 +5,7 @@ import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
+import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { confirmAction, daysUntil, formatDatetime } from '../../utils.js';
 
 function CallBadge({ call }) {
@@ -32,12 +33,12 @@ export default function AppelsIndex() {
   const calls = data.rows || [];
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Appels à incubation</h1>
-          <p className="mt-1 text-sm text-slate-500">Lancez un appel par secteur : les porteurs candidatent à cet appel.</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Appels à incubation</h1>
+          <p className="page-lead">Lancez un appel par secteur : les porteurs candidatent à cet appel.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="page-actions">
           <Link className="btn-secondary" to="/projets/depots"><Icon name="clipboard-list" className="h-5 w-5" /> Voir les dépôts</Link>
           <Link className="btn-primary" to="/appels/create"><Icon name="plus" className="h-5 w-5" /> Nouvel appel</Link>
         </div>
@@ -45,6 +46,30 @@ export default function AppelsIndex() {
       <div className="card">
         {calls.length ? (
           <>
+            <MobileList>
+              {calls.map((call) => (
+                <DataCard key={call.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="data-card-title">{call.title}</h2>
+                    <CallBadge call={call} />
+                  </div>
+                  <div className="data-card-meta">
+                    <CardMeta label="Secteur">{call.sector || '—'}</CardMeta>
+                    <CardMeta label="Ouverture">{formatDatetime(call.opens_at)}</CardMeta>
+                    <CardMeta label="Clôture">{formatDatetime(call.closes_at)}</CardMeta>
+                    <CardMeta label="Publié">{Number(call.is_published) ? 'Oui' : 'Non'}</CardMeta>
+                    <CardMeta label="Dépôts">{call.nb_depots || 0}</CardMeta>
+                  </div>
+                  <CardActions>
+                    <Link className="btn-ghost" to={`/projets/depots?call_id=${call.id}`}><Icon name="clipboard-list" className="h-4 w-4" /> Dépôts</Link>
+                    <Link className="btn-ghost" to={`/appels/${call.id}/edit`}><Icon name="pencil" className="h-4 w-4" /> Modifier</Link>
+                    <button type="button" className="btn-ghost" onClick={() => act(`/api/admin/appels/${call.id}/publish`)}><Icon name={Number(call.is_published) ? 'eye-off' : 'eye'} className="h-4 w-4" /> {Number(call.is_published) ? 'Dépublier' : 'Publier'}</button>
+                    <button type="button" className="btn-ghost" onClick={() => act(`/api/admin/appels/${call.id}/archive`, 'Archiver cet appel ?')}><Icon name="archive-box" className="h-4 w-4" /> Archiver</button>
+                    <button type="button" className="btn-danger" onClick={() => act(`/api/admin/appels/${call.id}/delete`, 'Supprimer définitivement cet appel ?')}><Icon name="trash" className="h-4 w-4" /> Supprimer</button>
+                  </CardActions>
+                </DataCard>
+              ))}
+            </MobileList>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>Titre</th><th>Secteur</th><th>Ouverture</th><th>Clôture</th><th>Publié</th><th>Dépôts</th><th className="text-right">Actions</th></tr></thead>

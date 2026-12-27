@@ -5,9 +5,33 @@
 @layer base {
     html {
         @apply antialiased;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+    html,
+    body,
+    #root {
+        max-width: 100%;
+        overflow-x: clip;
     }
     body {
         @apply bg-slate-100 font-sans text-slate-800;
+        min-height: 100dvh;
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+    }
+    img,
+    svg,
+    video,
+    canvas,
+    iframe {
+        max-width: 100%;
+    }
+    input,
+    select,
+    textarea {
+        max-width: 100%;
+        font-size: 16px;
     }
     /* Scrollbar discrète */
     ::-webkit-scrollbar {
@@ -30,13 +54,31 @@
 @layer components {
     /* Cartes */
     .card {
-        @apply rounded-2xl bg-white p-6 shadow-soft ring-1 ring-slate-200/70;
+        @apply rounded-2xl bg-white p-4 shadow-soft ring-1 ring-slate-200/70 sm:p-6;
     }
     .card-title {
         @apply mb-4 flex items-center gap-2.5 text-base font-semibold text-brand-navy;
     }
     .card-title-icon {
         @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-navy/5 text-brand-navy2;
+    }
+
+    /* En-têtes de page */
+    .page-header {
+        @apply mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4;
+    }
+    .page-title {
+        @apply text-xl font-bold text-brand-navy sm:text-2xl;
+    }
+    .page-lead {
+        @apply mt-1 text-sm text-slate-500;
+    }
+    .page-actions {
+        @apply flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center;
+    }
+    .page-actions > a,
+    .page-actions > button {
+        @apply w-full sm:w-auto;
     }
 
     /* Champs de formulaire */
@@ -47,7 +89,10 @@
         @apply text-xs font-normal text-slate-400;
     }
     .input {
-        @apply block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm ring-1 ring-inset ring-slate-300 transition placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-blue;
+        @apply block w-full min-h-[44px] rounded-xl border-0 bg-white px-3.5 py-2.5 text-base text-slate-800 shadow-sm ring-1 ring-inset ring-slate-300 transition placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-blue md:min-h-0 md:text-sm;
+    }
+    textarea.input {
+        @apply min-h-[96px];
     }
     .input-icon-wrap {
         @apply relative;
@@ -59,39 +104,54 @@
         @apply pl-11;
     }
     .checkbox {
-        @apply h-4 w-4 rounded border-slate-300 text-brand-orange focus:ring-brand-orange;
+        @apply h-5 w-5 rounded border-slate-300 text-brand-orange focus:ring-brand-orange md:h-4 md:w-4;
     }
 
     .radio {
-        @apply h-4 w-4 border-slate-300 text-brand-orange focus:ring-brand-orange;
+        @apply h-5 w-5 border-slate-300 text-brand-orange focus:ring-brand-orange md:h-4 md:w-4;
     }
 
     /* Boutons */
     .btn-primary {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-amber-500 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange;
+        @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-orange px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-amber-500 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange;
     }
     .btn-secondary {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-brand-navy2 hover:shadow-md;
+        @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-navy px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-brand-navy2 hover:shadow-md;
     }
     .btn-ghost {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 hover:text-brand-navy;
+        @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-inset ring-slate-300 transition hover:bg-slate-50 hover:text-brand-navy;
     }
     .btn-danger {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-red-600 shadow-sm ring-1 ring-inset ring-red-200 transition hover:bg-red-50;
+        @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-red-600 shadow-sm ring-1 ring-inset ring-red-200 transition hover:bg-red-50;
     }
     .btn-sm {
-        @apply px-3 py-1.5 text-xs;
+        @apply min-h-[44px] px-3 py-2 text-xs md:min-h-0 md:py-1.5;
     }
     .btn-icon {
-        @apply inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-slate-500 ring-1 ring-inset ring-slate-200 transition hover:bg-brand-navy hover:text-white hover:ring-brand-navy;
+        @apply inline-flex h-11 w-11 items-center justify-center rounded-lg bg-white text-slate-500 ring-1 ring-inset ring-slate-200 transition hover:bg-brand-navy hover:text-white hover:ring-brand-navy md:h-8 md:w-8;
     }
     .btn-icon-danger {
-        @apply inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-red-500 ring-1 ring-inset ring-red-200 transition hover:bg-red-600 hover:text-white hover:ring-red-600;
+        @apply inline-flex h-11 w-11 items-center justify-center rounded-lg bg-white text-red-500 ring-1 ring-inset ring-red-200 transition hover:bg-red-600 hover:text-white hover:ring-red-600 md:h-8 md:w-8;
+    }
+    .form-actions {
+        @apply flex flex-col gap-3 sm:flex-row sm:flex-wrap;
+    }
+    .form-actions > a,
+    .form-actions > button {
+        @apply w-full sm:w-auto;
     }
 
     /* Onglets (pills) */
+    .tabs-scroll {
+        @apply -mx-1 mb-6 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-200/70 p-1;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .tabs-scroll::-webkit-scrollbar {
+        display: none;
+    }
     .tab-btn {
-        @apply inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-slate-500 transition hover:text-brand-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue;
+        @apply inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-slate-500 transition hover:text-brand-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue md:min-h-0;
     }
     .tab-btn-active {
         @apply bg-white text-brand-navy shadow-sm;
@@ -108,9 +168,36 @@
         @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset;
     }
 
+    /* Listes : cartes mobile, tableau desktop */
+    .data-card {
+        @apply rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200;
+    }
+    .data-card-title {
+        @apply min-w-0 break-words text-base font-semibold text-brand-navy;
+    }
+    .data-card-meta {
+        @apply mt-3 space-y-1.5;
+    }
+    .data-card-row {
+        @apply flex items-start justify-between gap-3 text-sm;
+    }
+    .data-card-row dt {
+        @apply shrink-0 text-slate-400;
+    }
+    .data-card-row dd {
+        @apply min-w-0 break-words text-right text-slate-700;
+    }
+    .data-card-actions {
+        @apply mt-3 flex flex-wrap gap-2 border-t border-slate-200/80 pt-3;
+    }
+    .data-card-actions > a,
+    .data-card-actions > button {
+        @apply min-h-[44px] flex-1;
+    }
+
     /* Tableaux */
     .table-wrap {
-        @apply -mx-6 overflow-x-auto px-6;
+        @apply hidden overflow-x-auto md:block;
     }
     .table {
         @apply w-full border-collapse text-left;
@@ -130,7 +217,7 @@
 
     /* Navigation sidebar */
     .nav-link {
-        @apply relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white;
+        @apply relative flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white;
     }
     .nav-link-active {
         @apply bg-white/10 text-white;
@@ -142,7 +229,7 @@
 
     /* Pagination */
     .page-btn {
-        @apply inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-lg px-2 text-sm font-medium text-slate-600 ring-1 ring-inset ring-slate-200 transition hover:bg-slate-100 hover:text-brand-navy;
+        @apply inline-flex h-11 min-w-[2.75rem] items-center justify-center rounded-lg px-2 text-sm font-medium text-slate-600 ring-1 ring-inset ring-slate-200 transition hover:bg-slate-100 hover:text-brand-navy md:h-9 md:min-w-[2.25rem];
     }
     .page-btn-active {
         @apply bg-brand-navy text-white ring-brand-navy hover:bg-brand-navy hover:text-white;
@@ -163,10 +250,10 @@
 
     /* Éditeur visuel des modèles d'e-mail */
     .tpl-tool {
-        @apply rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-white hover:text-brand-navy hover:shadow-sm active:scale-95;
+        @apply min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-white hover:text-brand-navy hover:shadow-sm active:scale-95 md:min-h-0;
     }
     .tpl-editor {
-        @apply min-h-[160px] rounded-lg text-[15px] leading-relaxed text-slate-800 outline-none transition focus:ring-2 focus:ring-brand-orange/50;
+        @apply min-h-[160px] rounded-lg text-[16px] leading-relaxed text-slate-800 outline-none transition focus:ring-2 focus:ring-brand-orange/50 md:text-[15px];
     }
     /* Rendu proche de l'e-mail final (Tailwind reset les listes/titres) */
     .tpl-editor p {
@@ -197,5 +284,24 @@
         font-weight: 700;
         color: #062a4d;
         margin: 0 0 10px;
+    }
+
+    .safe-header {
+        padding-top: max(0.75rem, env(safe-area-inset-top));
+        padding-left: max(1rem, env(safe-area-inset-left));
+        padding-right: max(1rem, env(safe-area-inset-right));
+    }
+    .safe-footer {
+        padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+        padding-left: max(1rem, env(safe-area-inset-left));
+        padding-right: max(1rem, env(safe-area-inset-right));
+    }
+    .safe-drawer {
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+    }
+    .safe-main {
+        padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
     }
 }

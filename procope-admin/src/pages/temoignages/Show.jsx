@@ -23,15 +23,15 @@ export default function TemoignageShow() {
   }
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="page-header">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
           <span className="avatar h-12 w-12 bg-gradient-to-br from-brand-navy2 to-brand-blue text-base">{initials(item.author_name)}</span>
-          <div>
-            <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold text-brand-navy">{item.author_name}<span className={`badge ${TESTIMONIAL_BADGES[item.statut]}`}>{TESTIMONIAL_STATUT_LABELS[item.statut]}</span></h1>
-            <p className="mt-0.5 text-sm text-slate-500">{item.role_title || '—'} — reçu le {formatDatetime(item.created_at)}</p>
+          <div className="min-w-0">
+            <h1 className="page-title flex flex-wrap items-center gap-2 sm:gap-3"><span className="break-words">{item.author_name}</span><span className={`badge ${TESTIMONIAL_BADGES[item.statut]}`}>{TESTIMONIAL_STATUT_LABELS[item.statut]}</span></h1>
+            <p className="page-lead">{item.role_title || '—'} — reçu le {formatDatetime(item.created_at)}</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="page-actions">
           <Link className="btn-ghost" to="/temoignages">Retour à la liste</Link>
           <Link className="btn-secondary" to={`/temoignages/${id}/edit`}>Modifier</Link>
         </div>

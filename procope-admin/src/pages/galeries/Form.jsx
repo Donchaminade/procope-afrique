@@ -47,12 +47,12 @@ export default function GalerieForm() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEdit ? (isAffiche ? "Modifier l'affiche" : "Modifier l'album") : 'Nouvel album'}</h1>
-          <p className="mt-1 text-sm text-slate-500">{isEdit ? gallery.title : "Photos de formation ou affiche d'événement passé, puis visibles sur Actualités."}</p>
+          <h1 className="page-title">{isEdit ? (isAffiche ? "Modifier l'affiche" : "Modifier l'album") : 'Nouvel album'}</h1>
+          <p className="page-lead">{isEdit ? gallery.title : "Photos de formation ou affiche d'événement passé, puis visibles sur Actualités."}</p>
         </div>
-        <Link className="btn-ghost" to="/galeries"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link>
+        <div className="page-actions"><Link className="btn-ghost" to="/galeries"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link></div>
       </div>
 
       <form onSubmit={onSubmit} className="max-w-4xl space-y-6">
@@ -135,7 +135,7 @@ export default function GalerieForm() {
           </label>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="form-actions">
           <button className="btn-primary" type="submit"><Icon name="check" className="h-5 w-5" /> {isEdit ? 'Enregistrer' : 'Créer'}</button>
           <Link className="btn-ghost" to="/galeries">Annuler</Link>
         </div>
@@ -164,8 +164,8 @@ export default function GalerieForm() {
                   ))}
                 </div>
               ) : <p className="mb-6 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-400 ring-1 ring-inset ring-slate-200">Aucune photo pour le moment : l&apos;album s&apos;affiche sans couverture sur le site.</p>}
-              <form className="flex flex-wrap items-end gap-3" onSubmit={async (e) => { e.preventDefault(); await apiUpload(`/api/admin/galeries/${id}/images`, new FormData(e.target)); load(); }}>
-                <div className="min-w-64 flex-1">
+              <form className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-end" onSubmit={async (e) => { e.preventDefault(); await apiUpload(`/api/admin/galeries/${id}/images`, new FormData(e.target)); load(); }}>
+                <div className="min-w-0 flex-1">
                   <label className="label">Ajouter des photos</label>
                   <input className="input" type="file" name="images[]" multiple required accept="image/jpeg,image/png,image/webp" />
                 </div>

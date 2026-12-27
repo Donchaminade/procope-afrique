@@ -4,6 +4,7 @@ import useAsync from '../hooks/useAsync.js';
 import Icon from '../components/Icon.jsx';
 import Pagination from '../components/Pagination.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import { CardMeta, DataCard, MobileList } from '../components/ResponsiveList.jsx';
 import { formatDatetime } from '../utils.js';
 
 const ACTION_LABELS = {
@@ -36,11 +37,13 @@ export default function Surveillance() {
   if (loading || !data) return <p className="text-sm text-slate-500">Chargement…</p>;
   return (
     <>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-brand-navy">Surveillance <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 text-sm font-semibold text-brand-blue">{data.total}</span></h1>
-        <p className="mt-1 text-sm text-slate-500">Journal des actions effectuées dans le back-office. Les journaux sont conservés 30 jours.</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Surveillance <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 text-sm font-semibold text-brand-blue">{data.total}</span></h1>
+          <p className="page-lead">Journal des actions effectuées dans le back-office. Les journaux sont conservés 30 jours.</p>
+        </div>
       </div>
-      <form className="card mb-6 !p-5" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.target); const next = {}; ['user_id', 'action', 'from', 'to'].forEach((k) => { if (form.get(k)) next[k] = form.get(k); }); setParams(next); }}>
+      <form className="card mb-6 !p-4 sm:!p-5" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.target); const next = {}; ['user_id', 'action', 'from', 'to'].forEach((k) => { if (form.get(k)) next[k] = form.get(k); }); setParams(next); }}>
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div><label className="label">Utilisateur</label><select className="input" name="user_id" defaultValue={filters.user_id}><option value="">Tous</option>{(data.users || []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
           <div><label className="label">Action</label><select className="input" name="action" defaultValue={filters.action}><option value="">Toutes</option>{(data.actions || []).map((action) => <option key={action} value={action}>{ACTION_LABELS[action] || action}</option>)}</select></div>
@@ -52,6 +55,30 @@ export default function Surveillance() {
       <div className="card">
         {(data.rows || []).length ? (
           <>
+            <MobileList>
+              {data.rows.map((row) => {
+                const url = entityUrl(row.entity, row.entity_id);
+                let meta = null;
+                try { meta = row.meta ? JSON.parse(row.meta) : null; } catch { meta = null; }
+                return (
+                  <DataCard key={row.id}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="data-card-title">{row.user_name || 'Système'}</div>
+                        {row.user_email ? <div className="truncate text-xs text-slate-400">{row.user_email}</div> : null}
+                      </div>
+                      <span className={`badge ${actionBadge(row.action)}`}>{ACTION_LABELS[row.action] || row.action}</span>
+                    </div>
+                    <div className="data-card-meta">
+                      <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
+                      <CardMeta label="Entité">{url ? <Link className="font-medium text-brand-blue" to={url}>{row.entity} #{row.entity_id}</Link> : (row.entity || '—')}</CardMeta>
+                      <CardMeta label="IP">{row.ip || '—'}</CardMeta>
+                    </div>
+                    {meta ? <details className="mt-3"><summary className="cursor-pointer text-sm font-medium text-brand-blue">Voir ({Object.keys(meta).length})</summary><pre className="mt-2 overflow-x-auto rounded-lg bg-white p-3 text-xs">{JSON.stringify(meta, null, 2)}</pre></details> : null}
+                  </DataCard>
+                );
+              })}
+            </MobileList>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Entité</th><th>IP</th><th>Détails</th></tr></thead>

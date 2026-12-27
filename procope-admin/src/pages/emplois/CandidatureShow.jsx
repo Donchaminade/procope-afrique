@@ -34,15 +34,15 @@ export default function CandidatureShow() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="page-header">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
           <span className="avatar h-12 w-12 bg-gradient-to-br from-brand-navy2 to-brand-blue text-base">{initials(application.full_name)}</span>
-          <div>
-            <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold text-brand-navy">{application.full_name}<span className={`badge ${JOB_BADGES[application.statut]}`}>{JOB_STATUT_LABELS[application.statut]}</span></h1>
-            <p className="mt-0.5 text-sm text-slate-500">Candidature reçue le {formatDatetime(application.created_at)} — Offre : {application.offer_title}</p>
+          <div className="min-w-0">
+            <h1 className="page-title flex flex-wrap items-center gap-2 sm:gap-3"><span className="break-words">{application.full_name}</span><span className={`badge ${JOB_BADGES[application.statut]}`}>{JOB_STATUT_LABELS[application.statut]}</span></h1>
+            <p className="page-lead">Candidature reçue le {formatDatetime(application.created_at)} — Offre : {application.offer_title}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="page-actions">
           {application.statut !== 'retenue' ? <button className="btn-primary" type="button" onClick={() => setStatus('retenue', `Retenir ${application.full_name} pour la prochaine phase du recrutement ?`)}><Icon name="check-circle" className="h-4 w-4" /> Retenir pour la prochaine phase</button> : null}
           {application.statut !== 'refusee' ? <button className="btn-danger" type="button" onClick={() => setStatus('refusee', `Ne pas retenir la candidature de ${application.full_name} ?`)}><Icon name="x-circle" className="h-4 w-4" /> Ne pas retenir</button> : null}
           <Link className="btn-ghost" to={`/emplois/${application.offer_id}/candidatures`}><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link>
@@ -81,10 +81,10 @@ export default function CandidatureShow() {
           {application.cv_path && cvUrl ? (
             <>
               <p className="mb-3 truncate text-xs text-slate-400">{application.cv_name || 'CV.pdf'}</p>
-              <iframe src={cvUrl} title={`CV de ${application.full_name}`} className="min-h-[70vh] w-full flex-1 rounded-xl bg-slate-100 ring-1 ring-inset ring-slate-200" />
+              <iframe src={cvUrl} title={`CV de ${application.full_name}`} className="min-h-[50vh] w-full flex-1 rounded-xl bg-slate-100 ring-1 ring-inset ring-slate-200 md:min-h-[70vh]" />
             </>
           ) : (
-            <div className="flex min-h-[70vh] flex-1 flex-col items-center justify-center gap-3 rounded-xl bg-slate-50 text-center ring-1 ring-inset ring-slate-200">
+            <div className="flex min-h-[40vh] flex-1 flex-col items-center justify-center gap-3 rounded-xl bg-slate-50 text-center ring-1 ring-inset ring-slate-200 md:min-h-[70vh]">
               <Icon name="document-text" className="h-12 w-12 text-slate-300" />
               <p className="text-sm font-medium text-slate-500">Aucun CV joint à cette candidature</p>
             </div>

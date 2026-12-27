@@ -28,15 +28,15 @@ export default function MessageShow() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="page-header">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
           <span className="avatar h-12 w-12 bg-gradient-to-br from-brand-navy2 to-brand-blue text-base">{initials(message.name)}</span>
-          <div>
-            <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold text-brand-navy">{message.name}<span className={`badge ${MESSAGE_BADGES[message.statut]}`}>{MESSAGE_STATUT_LABELS[message.statut]}</span></h1>
-            <p className="mt-0.5 text-sm text-slate-500">Reçu le {formatDatetime(message.created_at)}{message.subject ? ` — ${message.subject}` : ''}</p>
+          <div className="min-w-0">
+            <h1 className="page-title flex flex-wrap items-center gap-2 sm:gap-3"><span className="break-words">{message.name}</span><span className={`badge ${MESSAGE_BADGES[message.statut]}`}>{MESSAGE_STATUT_LABELS[message.statut]}</span></h1>
+            <p className="page-lead">Reçu le {formatDatetime(message.created_at)}{message.subject ? ` — ${message.subject}` : ''}</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="page-actions">
           {hasEmail ? <a className="btn-primary" href="#reply"><Icon name="paper-airplane" className="h-4 w-4" /> Répondre</a> : null}
           <Link className="btn-ghost" to="/messages">Retour à la liste</Link>
         </div>
@@ -52,7 +52,7 @@ export default function MessageShow() {
               <ol className="mt-3 space-y-4">
                 {data.replies.map((reply) => (
                   <li key={reply.id} className="rounded-xl bg-white p-4 ring-1 ring-inset ring-slate-200">
-                    <div className="mb-2 flex justify-between text-xs text-slate-400"><span>{reply.user_name} — {formatDatetime(reply.sent_at)}</span><span>{reply.subject}</span></div>
+                    <div className="mb-2 flex flex-col gap-1 text-xs text-slate-400 sm:flex-row sm:justify-between"><span>{reply.user_name} — {formatDatetime(reply.sent_at)}</span><span className="break-words">{reply.subject}</span></div>
                     <div className="text-sm text-slate-700" dangerouslySetInnerHTML={{ __html: reply.body }} />
                   </li>
                 ))}
@@ -101,7 +101,7 @@ export default function MessageShow() {
                 </div>
                 <div ref={editorRef} className="min-h-[10rem] rounded-xl bg-white px-4 py-3 text-sm leading-relaxed text-slate-700 ring-1 ring-inset ring-slate-200" contentEditable role="textbox" />
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="form-actions">
                 <button className="btn-primary" type="submit">Envoyer la réponse</button>
                 <button className="btn-secondary" type="button" onClick={() => setPreview(editorRef.current?.innerHTML || '')}>Aperçu</button>
               </div>

@@ -15,12 +15,12 @@ export default function AppelForm() {
   if (!call) return <p className="text-sm text-slate-500">Chargement…</p>;
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEdit ? "Modifier l'appel" : 'Nouvel appel'}</h1>
-          {isEdit ? <p className="mt-1 text-sm text-slate-500">{call.title}</p> : null}
+          <h1 className="page-title">{isEdit ? "Modifier l'appel" : 'Nouvel appel'}</h1>
+          {isEdit ? <p className="page-lead">{call.title}</p> : null}
         </div>
-        <Link className="btn-ghost" to="/appels"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link>
+        <div className="page-actions"><Link className="btn-ghost" to="/appels"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link></div>
       </div>
       <form className="max-w-4xl space-y-6" onSubmit={async (e) => {
         e.preventDefault();
@@ -55,7 +55,7 @@ export default function AppelForm() {
             <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200"><input type="checkbox" className="checkbox" name="is_published" value="1" defaultChecked={Number(call.is_published) === 1} /><span className="text-sm font-medium text-slate-700">Appel publié (visible sur le site s&apos;il est dans ses dates)</span></label>
           </div>
         </div>
-        <div className="flex flex-wrap gap-3"><button className="btn-primary" type="submit"><Icon name="check" className="h-5 w-5" /> {isEdit ? 'Enregistrer' : "Créer l'appel"}</button><Link className="btn-ghost" to="/appels">Annuler</Link></div>
+        <div className="form-actions"><button className="btn-primary" type="submit"><Icon name="check" className="h-5 w-5" /> {isEdit ? 'Enregistrer' : "Créer l'appel"}</button><Link className="btn-ghost" to="/appels">Annuler</Link></div>
       </form>
     </>
   );

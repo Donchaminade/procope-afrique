@@ -27,12 +27,12 @@ export default function EmploiForm() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEdit ? "Modifier l'offre" : 'Nouvelle offre'}</h1>
-          {isEdit ? <p className="mt-1 text-sm text-slate-500">{offer.title}</p> : null}
+          <h1 className="page-title">{isEdit ? "Modifier l'offre" : 'Nouvelle offre'}</h1>
+          {isEdit ? <p className="page-lead">{offer.title}</p> : null}
         </div>
-        <Link className="btn-ghost" to="/emplois"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link>
+        <div className="page-actions"><Link className="btn-ghost" to="/emplois"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link></div>
       </div>
       <form className="max-w-4xl space-y-6" onSubmit={async (e) => {
         e.preventDefault();
@@ -65,7 +65,7 @@ export default function EmploiForm() {
             <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200"><input type="checkbox" className="checkbox" name="is_published" value="1" defaultChecked={Number(offer.is_published) === 1} /><span className="text-sm font-medium text-slate-700">Offre publiée (visible sur le site et ouverte aux candidatures)</span></label>
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="form-actions">
           <button className="btn-primary" type="submit"><Icon name="check" className="h-5 w-5" /> {isEdit ? 'Enregistrer' : "Créer l'offre"}</button>
           <Link className="btn-ghost" to="/emplois">Annuler</Link>
         </div>
@@ -85,8 +85,8 @@ export default function EmploiForm() {
                 </div>
               ))}
             </div>
-            <form className="flex flex-wrap items-end gap-3" onSubmit={async (e) => { e.preventDefault(); await apiUpload(`/api/admin/emplois/${id}/images`, new FormData(e.target)); load(); }}>
-              <input className="input min-w-64 flex-1" type="file" name="images[]" multiple required accept="image/jpeg,image/png,image/webp" />
+            <form className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-end" onSubmit={async (e) => { e.preventDefault(); await apiUpload(`/api/admin/emplois/${id}/images`, new FormData(e.target)); load(); }}>
+              <input className="input min-w-0 flex-1" type="file" name="images[]" multiple required accept="image/jpeg,image/png,image/webp" />
               <button className="btn-secondary" type="submit"><Icon name="plus" className="h-4 w-4" /> Ajouter</button>
             </form>
           </div></div>

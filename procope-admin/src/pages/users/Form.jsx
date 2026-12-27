@@ -16,12 +16,12 @@ export default function UserForm() {
   if (!user) return <p className="text-sm text-slate-500">Chargement…</p>;
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEdit ? "Modifier l'utilisateur" : 'Nouvel utilisateur'}</h1>
-          {isEdit ? <p className="mt-1 text-sm text-slate-500">{user.name}</p> : null}
+          <h1 className="page-title">{isEdit ? "Modifier l'utilisateur" : 'Nouvel utilisateur'}</h1>
+          {isEdit ? <p className="page-lead">{user.name}</p> : null}
         </div>
-        <Link className="btn-ghost" to="/users"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link>
+        <div className="page-actions"><Link className="btn-ghost" to="/users"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link></div>
       </div>
       <form className="max-w-xl" onSubmit={async (e) => {
         e.preventDefault();

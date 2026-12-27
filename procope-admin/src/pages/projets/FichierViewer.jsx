@@ -16,7 +16,7 @@ export default function FichierViewer() {
   if (!application) return <p className="text-sm text-slate-500">Chargement…</p>;
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="page-header">
         <div className="flex min-w-0 items-center gap-3">
           <span className="card-title-icon"><Icon name="paper-clip" /></span>
           <div>
@@ -24,12 +24,12 @@ export default function FichierViewer() {
             <p className="truncate text-xs text-slate-400">{application.file_name || 'pitch.pdf'} — {application.project_name || application.call_title || 'Candidature spontanée'}</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="page-actions">
           <button type="button" className="btn-ghost" onClick={async () => { const file = await apiDownload(`/api/admin/projets/depots/${id}/fichier/fichier`, { download: 1 }); downloadBlob(file.blob, file.filename); }}><Icon name="download" className="h-4 w-4" /> Télécharger</button>
           <Link className="btn-secondary" to={`/projets/depots/${id}`}><Icon name="arrow-left" className="h-4 w-4" /> Retour au dépôt</Link>
         </div>
       </div>
-      {fileUrl ? <iframe src={fileUrl} title="Pitch deck" className="h-[calc(100vh-13rem)] min-h-[24rem] w-full rounded-xl bg-slate-100 ring-1 ring-inset ring-slate-200" /> : null}
+      {fileUrl ? <iframe src={fileUrl} title="Pitch deck" className="h-[calc(100dvh-14rem)] min-h-[20rem] w-full rounded-xl bg-slate-100 ring-1 ring-inset ring-slate-200" /> : null}
     </>
   );
 }
