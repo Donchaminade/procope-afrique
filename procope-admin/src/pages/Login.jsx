@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import Icon from '../components/Icon.jsx';
+import InstallApp from '../components/InstallApp.jsx';
 
 export default function Login() {
   const { user, login } = useAuth();
@@ -95,6 +96,7 @@ export default function Login() {
                 )}
               </button>
             </form>
+            <InstallApp variant="login" />
           </div>
           <p className="mt-6 px-2 text-center text-xs leading-relaxed text-slate-400">
             &copy; {new Date().getFullYear()} PROCOPE Afrique — Incubateur d&apos;entreprises, Lomé (Togo)

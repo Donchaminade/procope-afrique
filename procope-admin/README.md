@@ -38,7 +38,18 @@ npm run preview
 
 Sur Vercel : Project Settings → Environment Variables → `VITE_API_BASE_URL`.
 
-Le fichier `vercel.json` réécrit toutes les routes vers `/index.html` (SPA).
+Le fichier `vercel.json` réécrit les routes applicatives vers `/index.html` (SPA). Les fichiers PWA (`/manifest.webmanifest`, `/sw.js`, `/icons/*`, favicons) sont servis tels quels. `/sw.js` est envoyé avec `Cache-Control: no-cache`.
+
+## Application installable (PWA)
+
+La console peut s’installer sur l’écran d’accueil (iPhone / Safari), Android (Chrome) et PC (Chrome / Edge), en mode `standalone`.
+
+- Manifeste : `public/manifest.webmanifest`
+- Icônes : `public/icons/`, `public/apple-touch-icon.png`
+- Service worker : `public/sw.js` — cache uniquement le shell statique ; jamais l’API (`procope.grosbit.com`, `/api/*`), ni les réponses authentifiées, ni les requêtes non-GET
+- Bouton « Installer l’application » : page de connexion et menu latéral, masqué en mode standalone
+
+Domaine de production visé : `https://console.procopeafrique.org`.
 
 ## Authentification
 

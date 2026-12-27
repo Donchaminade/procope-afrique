@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { pageTitle } from '../pageTitle.js';
 import { initials } from '../utils.js';
 import Icon from './Icon.jsx';
+import InstallApp from './InstallApp.jsx';
 
 function navClass(isActive) {
   return `nav-link${isActive ? ' nav-link-active' : ''}`;
@@ -157,6 +158,7 @@ export default function Layout() {
               <span className={`badge mt-0.5 ${roleBadge}`}>{ROLE_LABELS[roleKey] || ''}</span>
             </div>
           </div>
+          <InstallApp variant="sidebar" />
           <button
             type="button"
             onClick={async () => { await logout(); navigate('/login'); }}
