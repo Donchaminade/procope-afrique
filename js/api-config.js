@@ -13,17 +13,8 @@
 (function () {
     'use strict';
 
-    // ============================================================
-    // URL DE PRODUCTION DE L'API PHP (Hostinger).
-    // Sous-domaine prévu : https://api.procopeafrique.org
-    // Tant que Hostinger n'est pas déployé, les appels depuis
-    // procopeafrique.org / www.procopeafrique.org / *.vercel.app
-    // échoueront (formations, offres, inscriptions, dépôts…).
-    // C'est ATTENDU. Jour J : confirmer cette URL ou coller
-    // l'URL Hostinger exacte ici — un seul endroit à éditer.
-    // Ne plus utiliser l'ancien placeholder api.procopeafrique.com.
-    // ============================================================
-    var PROD_API_BASE = 'https://api.procopeafrique.org';
+    // URL de production de l'API PHP.
+    var PROD_API_BASE = 'https://procope.grosbit.com';
     var LOCAL_API_BASE = 'http://127.0.0.1:8088';
 
     var host = location.hostname || '';
