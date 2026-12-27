@@ -135,6 +135,7 @@ $router->get('/api/pricing', [PublicController::class, 'pricing']);
 $router->post('/api/inscriptions', [PublicController::class, 'createInscription']);
 $router->post('/api/inscriptions/lookup', [PublicController::class, 'lookupInscription']);
 $router->get('/api/inscriptions/track', [PublicController::class, 'trackInscription']);
+$router->get('/api/inscriptions/track/receipt', [PublicController::class, 'trackReceipt']);
 $router->post('/api/inscriptions/track/payment-proof', [PublicController::class, 'submitTrackProof']);
 $router->post('/api/contacts', [PublicController::class, 'createContact']);
 $router->get('/api/offres', [PublicController::class, 'listOffers']);
@@ -179,6 +180,7 @@ $router->get('/api/admin/inscriptions', [JsonInscriptionsController::class, 'ind
 $router->get('/api/admin/inscriptions/export', [InscriptionsController::class, 'export'], [ApiAuthMiddleware::class, ApiAdminRole::class]);
 $router->get('/api/admin/payments', [JsonPaymentsFollowupController::class, 'index'], $jsonAuth);
 $router->get('/api/admin/inscriptions/{id}', [JsonInscriptionsController::class, 'show'], $jsonAuth);
+$router->get('/api/admin/inscriptions/{id}/receipt', [JsonInscriptionsController::class, 'receipt'], $jsonAuth);
 $router->get('/api/admin/inscriptions/{id}/proof', [InscriptionsController::class, 'proof'], $jsonAuth);
 $router->get('/api/admin/inscriptions/{id}/proofs/{proof}', [JsonInscriptionsController::class, 'complementaryProof'], $jsonAuth);
 $router->post('/api/admin/inscriptions/{id}/status', [JsonInscriptionsController::class, 'updateStatus'], $jsonAuth);
@@ -422,6 +424,7 @@ $router->post('/admin/inscriptions/{id}/status', [InscriptionsController::class,
 $router->post('/admin/inscriptions/{id}/validate-payment', [InscriptionsController::class, 'validatePayment'], $authPost);
 $router->post('/admin/inscriptions/{id}/send-mail', [InscriptionsController::class, 'sendMail'], $authPost);
 $router->get('/admin/inscriptions/{id}/proof', [InscriptionsController::class, 'proof'], $auth);
+$router->get('/admin/inscriptions/{id}/receipt', [InscriptionsController::class, 'receipt'], $auth);
 
 $router->get('/admin/temoignages', [TestimonialsController::class, 'index'], $auth);
 $router->get('/admin/temoignages/create', [TestimonialsController::class, 'create'], $auth);

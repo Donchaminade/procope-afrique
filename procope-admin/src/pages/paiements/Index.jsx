@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { apiGet, apiPost } from '../../api/index.js';
+import { apiDownload, apiGet, apiPost } from '../../api/index.js';
 import useAsync from '../../hooks/useAsync.js';
 import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
@@ -119,6 +119,27 @@ export default function PaiementsIndex() {
         <Link className="btn-secondary btn-sm" to={`/inscriptions/${row.id}`}>
           <Icon name="eye" className="h-4 w-4" /> Détails
         </Link>
+        {Number(row.amount_paid ?? row.amount_received ?? 0) > 0 ? (
+          <button
+            className="btn-secondary btn-sm"
+            type="button"
+            onClick={async () => {
+              try {
+                const file = await apiDownload(`/api/admin/inscriptions/${row.id}/receipt`);
+                const url = URL.createObjectURL(file.blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = file.filename || `Recu-PROCOPE-${row.uuid}.pdf`;
+                link.click();
+                URL.revokeObjectURL(url);
+              } catch (err) {
+                flash.show('error', err.message);
+              }
+            }}
+          >
+            <Icon name="download" className="h-4 w-4" /> Reçu PDF
+          </button>
+        ) : null}
         <button
           className={reminded ? 'btn-ghost btn-sm' : 'btn-primary btn-sm'}
           type="button"

@@ -315,29 +315,43 @@ final class Mailer
     }
 
     /** Envoi automatique : respecte le master switch. Retourne true si envoyé. */
-    public static function send(string $to, string $subject, string $html, string $type, ?int $inscriptionId = null): bool
-    {
+    public static function send(
+        string $to,
+        string $subject,
+        string $html,
+        string $type,
+        ?int $inscriptionId = null,
+        array $attachments = []
+    ): bool {
         if (!self::enabled()) {
             return false;
         }
-        return self::sendNow($to, $subject, $html, $type, $inscriptionId) === null;
+        return self::sendNow($to, $subject, $html, $type, $inscriptionId, $attachments) === null;
     }
 
     /**
      * Envoi direct (actions manuelles / test) : ignore le master switch et les
      * toggles, mais journalise toujours. Retourne null si envoyé, sinon le
      * message d'erreur exact.
+     *
+     * @param list<array{filename:string, content:string, mime?:string}> $attachments
      */
-    public static function sendNow(string $to, string $subject, string $html, string $type, ?int $inscriptionId = null): ?string
-    {
+    public static function sendNow(
+        string $to,
+        string $subject,
+        string $html,
+        string $type,
+        ?int $inscriptionId = null,
+        array $attachments = []
+    ): ?string {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
             return 'Adresse e-mail invalide : ' . $to;
         }
         try {
             if (class_exists(\PHPMailer\PHPMailer\PHPMailer::class)) {
-                self::sendSmtp($to, $subject, $html);
+                self::sendSmtp($to, $subject, $html, $attachments);
             } else {
-                self::sendNative($to, $subject, $html);
+                self::sendNative($to, $subject, $html, $attachments);
             }
             MailLog::record($inscriptionId, $type, $to, true);
             return null;
@@ -437,7 +451,10 @@ final class Mailer
         }
     }
 
-    private static function sendSmtp(string $to, string $subject, string $html): void
+    /**
+     * @param list<array{filename:string, content:string, mime?:string}> $attachments
+     */
+    private static function sendSmtp(string $to, string $subject, string $html, array $attachments = []): void
     {
         if (!self::smtpConfigured()) {
             throw new \RuntimeException('SMTP non configuré : renseignez SMTP_HOST et SMTP_USER dans le .env.');
@@ -475,24 +492,74 @@ final class Mailer
         if (is_file($logoPath) && str_contains($deliveryHtml, 'cid:' . self::LOGO_CID)) {
             $mail->addEmbeddedImage($logoPath, self::LOGO_CID, 'logo.png');
         }
+        foreach ($attachments as $attachment) {
+            $content = (string) ($attachment['content'] ?? '');
+            $filename = (string) ($attachment['filename'] ?? 'piece-jointe');
+            if ($content === '' || $filename === '') {
+                continue;
+            }
+            $mail->addStringAttachment(
+                $content,
+                $filename,
+                'base64',
+                (string) ($attachment['mime'] ?? 'application/octet-stream')
+            );
+        }
         $mail->Body    = $deliveryHtml;
         $mail->AltBody = strip_tags(preg_replace('#<br\s*/?>#i', "\n", $deliveryHtml));
         $mail->send();
     }
 
-    private static function sendNative(string $to, string $subject, string $html): void
+    /**
+     * @param list<array{filename:string, content:string, mime?:string}> $attachments
+     */
+    private static function sendNative(string $to, string $subject, string $html, array $attachments = []): void
     {
         $from = (string) Env::get('MAIL_FROM', self::TEAM_NOTIFY_FALLBACK);
         $fromName = (string) Env::get('MAIL_FROM_NAME', 'PROCOPE Afrique');
         $replyTo = (string) Env::get('MAIL_REPLY_TO', self::TEAM_NOTIFY_FALLBACK);
         $replyName = (string) Env::get('MAIL_REPLY_TO_NAME', 'PROCOPE Afrique');
+        $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+
+        if (!$attachments) {
+            $headers = implode("\r\n", [
+                'MIME-Version: 1.0',
+                'Content-Type: text/html; charset=UTF-8',
+                'From: ' . $fromName . ' <' . $from . '>',
+                'Reply-To: ' . $replyName . ' <' . $replyTo . '>',
+            ]);
+            if (!mail($to, $encodedSubject, $html, $headers)) {
+                throw new \RuntimeException('mail() a échoué (SMTP non configuré sur ce serveur)');
+            }
+            return;
+        }
+
+        $boundary = 'procope_' . bin2hex(random_bytes(12));
         $headers = implode("\r\n", [
             'MIME-Version: 1.0',
-            'Content-Type: text/html; charset=UTF-8',
+            'Content-Type: multipart/mixed; boundary="' . $boundary . '"',
             'From: ' . $fromName . ' <' . $from . '>',
             'Reply-To: ' . $replyName . ' <' . $replyTo . '>',
         ]);
-        if (!mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $html, $headers)) {
+        $body = '--' . $boundary . "\r\n"
+            . "Content-Type: text/html; charset=UTF-8\r\n"
+            . "Content-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($html));
+        foreach ($attachments as $attachment) {
+            $content = (string) ($attachment['content'] ?? '');
+            $filename = (string) ($attachment['filename'] ?? 'piece-jointe');
+            if ($content === '' || $filename === '') {
+                continue;
+            }
+            $mime = (string) ($attachment['mime'] ?? 'application/octet-stream');
+            $body .= '--' . $boundary . "\r\n"
+                . 'Content-Type: ' . $mime . '; name="' . $filename . "\"\r\n"
+                . "Content-Transfer-Encoding: base64\r\n"
+                . 'Content-Disposition: attachment; filename="' . $filename . "\"\r\n\r\n"
+                . chunk_split(base64_encode($content));
+        }
+        $body .= '--' . $boundary . "--\r\n";
+        if (!mail($to, $encodedSubject, $body, $headers)) {
             throw new \RuntimeException('mail() a échoué (SMTP non configuré sur ce serveur)');
         }
     }

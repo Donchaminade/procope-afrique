@@ -201,14 +201,35 @@ export default function InscriptionShow() {
               Montant reçu ≥ prix : statut « Validé » + mail de confirmation. Montant inférieur : statut « Paiement partiel » + mail avec le reste à payer.
             </p>
             {Number(inscription.amount_received) > 0 ? (
-              <WhatsAppConfirmButton
-                inscription={inscription}
-                prix={prix}
-                devise={devise}
-                payments={data.payments || []}
-                lastValidated={lastValidated}
-                trackingUrl={data.tracking_url || trackingPageUrl(inscription.uuid)}
-              />
+              <>
+                <button
+                  className="btn-secondary mt-3 w-full"
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const file = await apiDownload(`/api/admin/inscriptions/${id}/receipt`);
+                      const url = URL.createObjectURL(file.blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = file.filename || `Recu-PROCOPE-${inscription.uuid}.pdf`;
+                      link.click();
+                      URL.revokeObjectURL(url);
+                    } catch (err) {
+                      flash.show('error', err.message);
+                    }
+                  }}
+                >
+                  <Icon name="download" className="h-4 w-4" /> Reçu PDF
+                </button>
+                <WhatsAppConfirmButton
+                  inscription={inscription}
+                  prix={prix}
+                  devise={devise}
+                  payments={data.payments || []}
+                  lastValidated={lastValidated}
+                  trackingUrl={data.tracking_url || trackingPageUrl(inscription.uuid)}
+                />
+              </>
             ) : null}
           </div>
 

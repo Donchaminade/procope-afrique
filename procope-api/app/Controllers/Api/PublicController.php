@@ -24,6 +24,7 @@ use App\Services\InscriptionTracker;
 use App\Services\JobNotifier;
 use App\Services\Mailer;
 use App\Services\PaymentSettings;
+use App\Services\ReceiptPdf;
 use App\Services\Security;
 use App\Services\Uploader;
 
@@ -1088,6 +1089,28 @@ final class PublicController
             'dossier' => InscriptionTracker::publicDetail($row),
             'payment' => PaymentSettings::publicPayload(),
         ]);
+    }
+
+    /** GET /api/inscriptions/track/receipt?ref= — reçu PDF si un paiement a été validé. */
+    public function trackReceipt(Request $request): void
+    {
+        $ip = $request->ip();
+        if (Security::rateLimited($ip, 'inscription_receipt', 20, 60)) {
+            Response::json(['error' => 'Trop de téléchargements depuis votre connexion. Réessayez dans une heure.'], 429);
+        }
+        $ref = trim((string) ($request->input('ref') ?? $request->params['ref'] ?? ''));
+        if ($ref === '') {
+            Response::json(['error' => 'Référence manquante.'], 422);
+        }
+        Security::recordHit($ip, 'inscription_receipt');
+        $row = Inscription::findByUuid($ref);
+        if (!$row) {
+            Response::json(['error' => 'Aucun dossier ne correspond à cette référence.'], 404);
+        }
+        if (!ReceiptPdf::canIssue($row)) {
+            Response::json(['error' => 'Le reçu sera disponible dès qu\'un paiement aura été validé.'], 409);
+        }
+        ReceiptPdf::stream($row, 'attachment');
     }
 
     /** POST /api/inscriptions/track/payment-proof — complément de paiement. */
