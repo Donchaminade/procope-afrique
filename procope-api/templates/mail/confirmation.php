@@ -45,6 +45,14 @@ ob_start();
     <?= e($formation['contact_phone'] ?? '+228 96 45 76 95') ?>.</p>
 <?php endif; ?>
 <p style="margin-top:20px;">Pour toute question : <?= e($formation['contact_phone'] ?? '+228 96 45 76 95') ?>.</p>
+<?php
+$cta_url = (string) ($tracking_url ?? '');
+$cta_label = (string) ($cta_label ?? (($payment_type === 'partiel' && $reste !== null && $reste > 0)
+    ? 'Compléter mon paiement' : 'Suivre mon inscription'));
+$cta_bg = ($payment_type === 'partiel' && $reste !== null && $reste > 0) ? '#f5a623' : '#062a4d';
+$cta_color = ($payment_type === 'partiel' && $reste !== null && $reste > 0) ? '#062a4d' : '#ffffff';
+require __DIR__ . '/_cta.php';
+?>
 <p>À très bientôt,<br><strong>L'équipe PROCOPE Afrique</strong></p>
 <?php
 $body_html = ob_get_clean();

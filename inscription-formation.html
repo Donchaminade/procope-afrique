@@ -160,6 +160,7 @@
                         <div class="dropdown-menu m-0">
                             <a href="partenaires.html" class="dropdown-item">Investisseurs & Partenaires</a>
                             <a href="offres-emploi.html" class="dropdown-item">Offres d'emploi</a>
+                            <a href="suivi-paiement.html" class="dropdown-item">Suivi de paiement</a>
                         </div>
                     </div>
                 </div>
@@ -233,7 +234,8 @@
                             <h2 class="mb-3">Inscription enregistrée !</h2>
                             <p id="if-success-message" class="mb-2"></p>
                             <p class="text-muted small mb-4">Référence : <span id="if-success-ref" class="fw-bold"></span></p>
-                            <a href="index.html" class="btn btn-primary py-3 px-5">Retour à l'accueil</a>
+                            <a id="if-success-track" href="suivi-paiement.html" class="btn btn-primary py-3 px-5 me-2 mb-2">Suivre mon inscription</a>
+                            <a href="index.html" class="btn btn-dark py-3 px-5 mb-2">Retour à l'accueil</a>
                         </div>
                     </div>
                 </div>
@@ -289,7 +291,9 @@
                             <h4 class="mb-1">Formulaire d'inscription</h4>
                             <p class="text-muted small mb-3">Les champs marqués * sont obligatoires.</p>
                             <div class="if-pay-reminder rounded p-3 mb-4" role="note">
-                                <p class="mb-0 small"><strong>Avant de remplir ce formulaire :</strong> effectuez le dépôt ou le paiement des frais de participation, puis joignez obligatoirement le reçu ou la capture de paiement.</p>
+                                <p class="mb-2 small"><strong>Avant de remplir ce formulaire :</strong> effectuez le dépôt ou le paiement des frais de participation, puis joignez obligatoirement le reçu ou la capture de paiement.</p>
+                                <div id="if-payment-info" class="d-none small"></div>
+                                <p class="mb-0 small mt-2"><a href="suivi-paiement.html">Déjà inscrit ? Suivre mon paiement</a></p>
                             </div>
                             <div id="if-form-error" class="alert alert-danger d-none" role="alert"></div>
                             <form id="inscription-form" novalidate>
@@ -480,6 +484,7 @@
                                 <a class="text-light mb-2" href="actualites.html"><i class="bi bi-arrow-right text-primary me-2"></i>Actualités</a>
                                 <a class="text-light mb-2" href="candidature.html"><i class="bi bi-arrow-right text-primary me-2"></i>Espace candidature</a>
                                 <a class="text-light mb-2" href="contact.html"><i class="bi bi-arrow-right text-primary me-2"></i>Contact</a>
+                                <a class="text-light mb-2" href="suivi-paiement.html"><i class="bi bi-arrow-right text-primary me-2"></i>Suivi de paiement</a>
                                 <a class="text-light mb-2" href="partenaires.html"><i class="bi bi-arrow-right text-primary me-2"></i>Investisseurs &amp; Partenaires</a>
                                 <a class="text-light mb-2" href="#temoigner" data-temoigner data-bs-toggle="modal" data-bs-target="#temoignageModal"><i class="bi bi-arrow-right text-primary me-2"></i>Témoigner</a>
                             </div>
@@ -564,6 +569,7 @@
     <script defer src="js/api-config.js"></script>
     <script defer src="js/temoignages.js?v=20260908-tm3"></script>
     <script defer src="js/procope.js"></script>
+    <script defer src="js/payment-info.js"></script>
     <script defer src="js/inscription-formation.js"></script>
 </body>
 

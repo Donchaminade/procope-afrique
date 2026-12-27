@@ -29,6 +29,9 @@ final class Setting
         'social_tiktok'    => null,
         'social_linkedin'  => null,
         'social_youtube'   => null,
+        // Paiement (page de suivi + formulaire d'inscription)
+        'payment_instructions' => null,
+        'payment_tracking_url' => null,
     ];
 
     /** Clés éditables sur la page Réglages (mail_enabled est géré sur la page Automatisations). */

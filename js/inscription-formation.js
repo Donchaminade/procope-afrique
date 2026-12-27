@@ -197,6 +197,10 @@
                 if (result.json.ok) {
                     els.successMessage.textContent = result.json.message;
                     els.successRef.textContent = result.json.reference || '';
+                    var trackLink = document.getElementById('if-success-track');
+                    if (trackLink && result.json.reference) {
+                        trackLink.href = 'suivi-paiement.html?ref=' + encodeURIComponent(result.json.reference);
+                    }
                     show('success');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     return;

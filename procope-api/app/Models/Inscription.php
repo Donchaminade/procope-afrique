@@ -93,6 +93,149 @@ final class Inscription
         )->fetch() ?: null;
     }
 
+    public static function findByUuid(string $uuid): ?array
+    {
+        $uuid = trim($uuid);
+        if ($uuid === '') {
+            return null;
+        }
+        return Database::run(
+            'SELECT i.*, f.titre AS formation_titre, f.prix AS formation_prix, f.devise AS formation_devise,
+                    u.name AS validator_name
+               FROM inscriptions i
+               JOIN formations f ON f.id = i.formation_id
+               LEFT JOIN users u ON u.id = i.validated_by
+              WHERE i.uuid = ?',
+            [$uuid]
+        )->fetch() ?: null;
+    }
+
+    /**
+     * Recherche publique de dossiers (référence, téléphone, nom ou e-mail).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function lookup(string $query): array
+    {
+        $query = trim($query);
+        if ($query === '') {
+            return [];
+        }
+
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $query)) {
+            $row = self::findByUuid($query);
+            return $row ? [$row] : [];
+        }
+
+        $digits = preg_replace('/\D+/', '', $query) ?? '';
+        $like = '%' . $query . '%';
+        $sql = 'SELECT i.*, f.titre AS formation_titre, f.prix AS formation_prix, f.devise AS formation_devise
+                  FROM inscriptions i
+                  JOIN formations f ON f.id = i.formation_id
+                 WHERE i.full_name LIKE ?
+                    OR (i.email IS NOT NULL AND i.email LIKE ?)';
+        $params = [$like, $like];
+        if (strlen($digits) >= 8) {
+            $sql .= ' OR REPLACE(REPLACE(REPLACE(REPLACE(i.phone, " ", ""), "+", ""), "-", ""), ".", "") LIKE ?';
+            $params[] = '%' . $digits . '%';
+        }
+        $sql .= ' ORDER BY i.created_at DESC LIMIT 20';
+        return Database::run($sql, $params)->fetchAll();
+    }
+
+    public static function markWhatsappReminded(int $id): void
+    {
+        Database::run(
+            'UPDATE inscriptions SET last_whatsapp_reminder_at = NOW() WHERE id = ?',
+            [$id]
+        );
+    }
+
+    public static function remindedToday(?string $at): bool
+    {
+        if (!$at) {
+            return false;
+        }
+        return date('Y-m-d', strtotime($at)) === date('Y-m-d');
+    }
+
+    /**
+     * Liste du suivi des paiements (console admin).
+     *
+     * @param array{filter?:string, formation_id?:?int, q?:?string} $filters
+     */
+    public static function paymentFollowup(array $filters, int $page = 1, int $perPage = 25): array
+    {
+        $conditions = ["i.statut != 'refuse'"];
+        $params = [];
+        if (!empty($filters['formation_id'])) {
+            $conditions[] = 'i.formation_id = ?';
+            $params[] = (int) $filters['formation_id'];
+        }
+        if (!empty($filters['q'])) {
+            $conditions[] = '(i.full_name LIKE ? OR i.phone LIKE ? OR i.email LIKE ? OR i.uuid LIKE ?)';
+            $like = '%' . $filters['q'] . '%';
+            array_push($params, $like, $like, $like, $like);
+        }
+
+        $filter = $filters['filter'] ?? 'all';
+        if ($filter === 'partial') {
+            $conditions[] = 'COALESCE(i.amount_received, 0) > 0 AND COALESCE(i.amount_received, 0) < f.prix';
+        } elseif ($filter === 'paid') {
+            $conditions[] = '(i.statut = \'valide\' OR COALESCE(i.amount_received, 0) >= f.prix)';
+        } elseif ($filter === 'unpaid') {
+            $conditions[] = 'COALESCE(i.amount_received, 0) <= 0 AND i.statut != \'valide\'';
+        }
+
+        $where = 'WHERE ' . implode(' AND ', $conditions);
+        $total = (int) Database::run(
+            "SELECT COUNT(*) FROM inscriptions i JOIN formations f ON f.id = i.formation_id $where",
+            $params
+        )->fetchColumn();
+
+        $offset = max(0, ($page - 1) * $perPage);
+        $rows = Database::run(
+            "SELECT i.*, f.titre AS formation_titre, f.prix AS formation_prix, f.devise AS formation_devise
+               FROM inscriptions i
+               JOIN formations f ON f.id = i.formation_id
+             $where
+             ORDER BY
+                CASE
+                    WHEN COALESCE(i.amount_received, 0) > 0 AND COALESCE(i.amount_received, 0) < f.prix THEN 0
+                    WHEN COALESCE(i.amount_received, 0) <= 0 THEN 1
+                    ELSE 2
+                END,
+                i.created_at DESC
+             LIMIT $perPage OFFSET $offset",
+            $params
+        )->fetchAll();
+
+        foreach ($rows as &$row) {
+            $prix = (float) $row['formation_prix'];
+            $paid = (float) ($row['amount_received'] ?? 0);
+            $row['amount_paid'] = $paid;
+            $row['reste'] = max(0.0, $prix - $paid);
+            $row['payment_state'] = self::paymentState($row);
+            $row['reminded_today'] = self::remindedToday($row['last_whatsapp_reminder_at'] ?? null);
+        }
+        unset($row);
+
+        return ['rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => (int) ceil($total / $perPage)];
+    }
+
+    public static function paymentState(array $row): string
+    {
+        $prix = (float) ($row['formation_prix'] ?? 0);
+        $paid = (float) ($row['amount_received'] ?? 0);
+        if (($row['statut'] ?? '') === 'valide' || ($prix > 0 && $paid >= $prix)) {
+            return 'paid';
+        }
+        if ($paid > 0) {
+            return 'partial';
+        }
+        return 'unpaid';
+    }
+
     public static function existsForFormation(int $formationId, string $phone, ?string $email): bool
     {
         $sql = 'SELECT COUNT(*) FROM inscriptions WHERE formation_id = ? AND (phone = ?';

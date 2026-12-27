@@ -61,7 +61,7 @@ export function daysUntil(value) {
  * Normalise un numéro saisi et construit l'URL WhatsApp (wa.me).
  * Retourne null si le numéro est vide ou trop court pour être composé.
  */
-export function buildWhatsAppUrl(phone) {
+export function buildWhatsAppUrl(phone, text) {
   const raw = String(phone || '').trim();
   if (!raw) return null;
 
@@ -80,7 +80,95 @@ export function buildWhatsAppUrl(phone) {
     return null;
   }
 
-  return `https://wa.me/${digits}`;
+  const base = `https://wa.me/${digits}`;
+  const message = String(text || '').trim();
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
+}
+
+export function trackingPageUrl(reference, base = 'https://www.procopeafrique.org/suivi-paiement.html') {
+  const ref = String(reference || '').trim();
+  const url = String(base || 'https://www.procopeafrique.org/suivi-paiement.html').trim();
+  if (!ref) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}ref=${encodeURIComponent(ref)}`;
+}
+
+export function formatRemindedAt(value) {
+  if (!value) return '';
+  const date = new Date(String(value).replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function isRemindedToday(value) {
+  if (!value) return false;
+  const date = new Date(String(value).replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return false;
+  const now = new Date();
+  return date.getFullYear() === now.getFullYear()
+    && date.getMonth() === now.getMonth()
+    && date.getDate() === now.getDate();
+}
+
+export function ordinalFr(n) {
+  const value = Number(n) || 0;
+  if (value === 1) return '1re';
+  return `${value}e`;
+}
+
+export function paymentConfirmWhatsAppText({
+  fullName,
+  formation,
+  installmentLabel,
+  amountPaid,
+  totalPaid,
+  reste,
+  trackingUrl,
+  complete,
+}) {
+  const name = String(fullName || '').trim() || 'Madame, Monsieur';
+  const title = String(formation || 'la formation PROCOPE').trim();
+  const paid = String(amountPaid || '').trim();
+  const total = String(totalPaid || '').trim();
+  const remaining = String(reste || '').trim();
+  const link = String(trackingUrl || '').trim();
+  if (complete) {
+    return [
+      `Bonjour ${name},`,
+      '',
+      `Nous confirmons la validation intégrale de votre paiement pour la formation ${title}. Votre place est définitivement confirmée.`,
+      total ? `Total versé : ${total}.` : '',
+      '',
+      'Merci beaucoup pour votre confiance. On se retrouve très vite !',
+      link ? `Vous pouvez suivre votre dossier ici : ${link}` : '',
+    ].filter(Boolean).join('\n');
+  }
+  return [
+    `Bonjour ${name},`,
+    '',
+    `Nous confirmons la validation de ${installmentLabel || 'votre paiement'}${paid ? ` de ${paid}` : ''} pour la formation ${title}.`,
+    total ? `Total déjà versé : ${total}.` : '',
+    remaining ? `Reste à payer : ${remaining}.` : '',
+    '',
+    'Merci beaucoup pour votre confiance. On se retrouve très vite ! Nous espérons que vous pourrez compléter le reste de votre inscription bientôt.',
+    link ? `Vous pouvez suivre votre dossier et déposer votre complément ici : ${link}` : '',
+  ].filter((line) => line !== '').join('\n');
+}
+
+export function paymentReminderWhatsAppText({
+  fullName,
+  formation,
+  amountPaid,
+  reste,
+  trackingUrl,
+}) {
+  const name = String(fullName || '').trim() || 'Madame, Monsieur';
+  return [
+    `Bonjour ${name},`,
+    '',
+    `Vous avez déjà versé ${amountPaid} pour la formation ${formation}, il reste ${reste} à compléter.`,
+    `Vous pouvez suivre votre dossier et déposer votre complément ici : ${trackingUrl}`,
+  ].join('\n');
 }
 
 export function confirmAction(message) {

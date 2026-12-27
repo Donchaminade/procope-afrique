@@ -98,6 +98,13 @@ final class AuthController
         Response::json([
             'newMessages'          => \App\Models\ContactMessage::countNew(),
             'pendingTestimonials'  => \App\Models\Testimonial::countPending(),
+            'pendingPaymentProofs' => (static function (): int {
+                try {
+                    return \App\Models\InscriptionPaymentProof::pendingCount();
+                } catch (\Throwable) {
+                    return 0;
+                }
+            })(),
         ]);
     }
 }

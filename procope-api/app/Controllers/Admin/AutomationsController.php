@@ -833,6 +833,9 @@ final class AutomationsController
                 'has_proof'       => true,
                 'payment_type'    => 'partiel',
                 'amount_declared' => 15000,
+                'reference'       => '00000000-0000-4000-8000-000000000001',
+                'tracking_url'    => 'https://www.procopeafrique.org/suivi-paiement.html?ref=00000000-0000-4000-8000-000000000001',
+                'cta_label'       => 'Compléter mon paiement',
             ],
             'alert' => [
                 'inscription_id' => 42,
@@ -843,10 +846,12 @@ final class AutomationsController
                 'has_proof'      => true,
             ],
             'status' => [
-                'inscription' => $inscription,
-                'formation'   => $formation,
-                'statut'      => 'valide',
-                'slots'       => $slots,
+                'inscription'  => $inscription,
+                'formation'    => $formation,
+                'statut'       => 'valide',
+                'slots'        => $slots,
+                'tracking_url' => 'https://www.procopeafrique.org/suivi-paiement.html?ref=00000000-0000-4000-8000-000000000001',
+                'cta_label'    => 'Suivre mon inscription',
             ],
             'payment' => [
                 'inscription'     => $inscription,
@@ -855,6 +860,8 @@ final class AutomationsController
                 'amount_received' => 15000.0,
                 'reste'           => 10000.0,
                 'slots'           => $slots,
+                'tracking_url'    => 'https://www.procopeafrique.org/suivi-paiement.html?ref=00000000-0000-4000-8000-000000000001',
+                'cta_label'       => 'Compléter mon paiement',
             ],
             'contact' => [
                 'contact_id'   => 7,

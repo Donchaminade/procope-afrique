@@ -25,6 +25,13 @@ if ($statut === 'valide'):
 <p><strong>Lieu :</strong> <?= e($formation['lieu'] ?? 'À confirmer') ?></p>
 <p>Merci d'arriver <strong>15 minutes avant</strong> le début pour l'accueil et l'émargement.</p>
 <p>Nous nous réjouissons de vous accueillir. À très bientôt !</p>
+<?php
+$cta_url = (string) ($tracking_url ?? '');
+$cta_label = (string) ($cta_label ?? 'Suivre mon inscription');
+$cta_bg = '#062a4d';
+$cta_color = '#ffffff';
+require __DIR__ . '/_cta.php';
+?>
 <?php else: ?>
 <h2 style="margin:0 0 16px;color:#7c3aed;">Paiement partiel reçu</h2>
 <p>Bonjour <?= e($inscription['full_name']) ?>,</p>
@@ -39,6 +46,13 @@ if ($statut === 'valide'):
     <a href="https://wa.me/<?= e($waNumber) ?>" style="color:#06A3DA;"><?= e($contact) ?></a>
     (Mobile Money TMoney / Flooz ou Ecobank) en précisant votre nom et votre référence d'inscription.</p>
 <p>Votre place sera confirmée dès réception du solde.</p>
+<?php
+$cta_url = (string) ($tracking_url ?? '');
+$cta_label = (string) ($cta_label ?? 'Compléter mon paiement');
+$cta_bg = '#f5a623';
+$cta_color = '#062a4d';
+require __DIR__ . '/_cta.php';
+?>
 <?php endif; ?>
 <p>L'équipe <strong>PROCOPE Afrique</strong></p>
 <?php

@@ -65,10 +65,12 @@ final class InscriptionsController
         if (in_array($statut, ['valide', 'refuse'], true) && $inscription['email'] && $mailAllowed) {
             $formation = Formation::find((int) $inscription['formation_id']);
             $mailData = [
-                'inscription' => $inscription,
-                'formation'   => $formation,
-                'statut'      => $statut,
-                'slots'       => $formation ? Formation::slots((int) $formation['id']) : [],
+                'inscription'  => $inscription,
+                'formation'    => $formation,
+                'statut'       => $statut,
+                'slots'        => $formation ? Formation::slots((int) $formation['id']) : [],
+                'tracking_url' => \App\Services\PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'    => 'Suivre mon inscription',
             ];
             $html = Mailer::template('status', $mailData);
             $subject = Mailer::subjectFor('status', $mailData, $statut === 'valide'
@@ -120,6 +122,8 @@ final class InscriptionsController
                 'amount_received' => $amountReceived,
                 'reste'           => max(0.0, $prix - $amountReceived),
                 'slots'           => $formation ? Formation::slots((int) $formation['id']) : [],
+                'tracking_url'    => \App\Services\PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'       => $statut === 'valide' ? 'Suivre mon inscription' : 'Compléter mon paiement',
             ];
             $html = Mailer::template('payment', $mailData);
             $subject = Mailer::subjectFor('payment', $mailData, $statut === 'valide'
@@ -173,6 +177,10 @@ final class InscriptionsController
                 'has_proof'       => (bool) $inscription['payment_proof_path'],
                 'payment_type'    => $inscription['payment_type'] ?? 'total',
                 'amount_declared' => $inscription['amount_declared'] !== null ? (float) $inscription['amount_declared'] : null,
+                'reference'       => (string) $inscription['uuid'],
+                'tracking_url'    => \App\Services\PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'       => (($inscription['payment_type'] ?? 'total') === 'partiel')
+                    ? 'Compléter mon paiement' : 'Suivre mon inscription',
             ];
             $html = Mailer::template('confirmation', $mailData);
             $subject = Mailer::subjectFor('confirmation', $mailData,
@@ -191,6 +199,8 @@ final class InscriptionsController
                 'amount_received' => $received,
                 'reste'           => max(0.0, $prix - $received),
                 'slots'           => $slots,
+                'tracking_url'    => \App\Services\PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'       => 'Compléter mon paiement',
             ];
             $html = Mailer::template('payment', $mailData);
             $subject = Mailer::subjectFor('payment', $mailData,

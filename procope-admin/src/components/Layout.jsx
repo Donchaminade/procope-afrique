@@ -17,7 +17,7 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [counts, setCounts] = useState({ newMessages: 0, pendingTestimonials: 0 });
+  const [counts, setCounts] = useState({ newMessages: 0, pendingTestimonials: 0, pendingPaymentProofs: 0 });
   const title = pageTitle(location.pathname);
 
   useEffect(() => {
@@ -99,6 +99,14 @@ export default function Layout() {
           <NavLink to="/inscriptions" className={({ isActive }) => navClass(isActive)}>
             <Icon name="clipboard-list" className="h-5 w-5 shrink-0" /> Inscriptions
           </NavLink>
+          <NavLink to="/paiements" className={({ isActive }) => navClass(isActive)}>
+            <Icon name="banknotes" className="h-5 w-5 shrink-0" /> Suivi des paiements
+            {counts.pendingPaymentProofs > 0 ? (
+              <span className="ml-auto inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brand-orange px-1.5 text-[11px] font-bold text-white">
+                {counts.pendingPaymentProofs > 99 ? '99+' : counts.pendingPaymentProofs}
+              </span>
+            ) : null}
+          </NavLink>
           <NavLink to="/messages" className={({ isActive }) => navClass(isActive)}>
             <Icon name="envelope" className="h-5 w-5 shrink-0" /> Messages
             {counts.newMessages > 0 ? (
@@ -128,6 +136,9 @@ export default function Layout() {
               </NavLink>
               <NavLink to="/automations" className={({ isActive }) => navClass(isActive)}>
                 <Icon name="bolt" className="h-5 w-5 shrink-0" /> Automatisations
+              </NavLink>
+              <NavLink to="/pricing" className={({ isActive }) => navClass(isActive)}>
+                <Icon name="credit-card" className="h-5 w-5 shrink-0" /> Tarifications
               </NavLink>
             </>
           ) : null}

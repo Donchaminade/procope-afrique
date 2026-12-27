@@ -5,7 +5,15 @@ import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_STATUT_LABELS } from '../../constants.js';
 import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
-import { formatDatetime, formatPrice, initials } from '../../utils.js';
+import {
+  buildWhatsAppUrl,
+  formatDatetime,
+  formatPrice,
+  initials,
+  ordinalFr,
+  paymentConfirmWhatsAppText,
+  trackingPageUrl,
+} from '../../utils.js';
 
 function InfoRow({ label, children }) {
   return (
@@ -21,6 +29,8 @@ export default function InscriptionShow() {
   const flash = useFlash();
   const [data, setData] = useState(null);
   const [proofUrl, setProofUrl] = useState('');
+  const [proofUrls, setProofUrls] = useState({});
+  const [lastValidated, setLastValidated] = useState(null);
 
   async function load() {
     const next = await apiGet(`/api/admin/inscriptions/${id}`);
@@ -33,10 +43,25 @@ export default function InscriptionShow() {
         setProofUrl('');
       }
     }
+    const extras = {};
+    for (const payment of next.payments || []) {
+      if (payment.kind === 'complement' && payment.id) {
+        try {
+          const file = await apiDownload(`/api/admin/inscriptions/${id}/proofs/${payment.id}`);
+          extras[payment.id] = URL.createObjectURL(file.blob);
+        } catch {
+          extras[payment.id] = '';
+        }
+      }
+    }
+    setProofUrls(extras);
   }
 
   useEffect(() => { load(); }, [id]);
-  useEffect(() => () => { if (proofUrl) URL.revokeObjectURL(proofUrl); }, [proofUrl]);
+  useEffect(() => () => {
+    if (proofUrl) URL.revokeObjectURL(proofUrl);
+    Object.values(proofUrls).forEach((url) => { if (url) URL.revokeObjectURL(url); });
+  }, [proofUrl, proofUrls]);
 
   if (!data) return <p className="text-sm text-slate-500">Chargement…</p>;
   const inscription = data.inscription;
@@ -49,9 +74,17 @@ export default function InscriptionShow() {
     try {
       const res = await apiPost(path, body);
       flash.show('success', res.message || okMsg);
+      if (res.amount_received !== undefined || path.includes('validate-payment') || path.includes('/validate')) {
+        setLastValidated({
+          amount: body?.amount_validated ?? body?.amount_received ?? null,
+          at: Date.now(),
+        });
+      }
       load();
+      return res;
     } catch (err) {
       flash.show('error', err.message);
+      return null;
     }
   }
 
@@ -167,6 +200,79 @@ export default function InscriptionShow() {
               <Icon name="information-circle" className="h-4 w-4 shrink-0" />
               Montant reçu ≥ prix : statut « Validé » + mail de confirmation. Montant inférieur : statut « Paiement partiel » + mail avec le reste à payer.
             </p>
+            {Number(inscription.amount_received) > 0 ? (
+              <WhatsAppConfirmButton
+                inscription={inscription}
+                prix={prix}
+                devise={devise}
+                payments={data.payments || []}
+                lastValidated={lastValidated}
+                trackingUrl={data.tracking_url || trackingPageUrl(inscription.uuid)}
+              />
+            ) : null}
+          </div>
+
+          <div className="card">
+            <h2 className="card-title"><span className="card-title-icon"><Icon name="banknotes" /></span>Historique des paiements</h2>
+            {(data.payments || []).length ? (
+              <ul className="space-y-4">
+                {(data.payments || []).map((payment) => {
+                  const url = payment.kind === 'initial' ? proofUrl : proofUrls[payment.id];
+                  const isImage = payment.proof_mime && String(payment.proof_mime).startsWith('image/');
+                  return (
+                    <li key={`${payment.kind}-${payment.id}`} className="rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-semibold text-brand-navy">{payment.kind === 'initial' ? 'Premier dépôt' : 'Complément de paiement'}</div>
+                        <span className={`badge ${payment.status === 'valide' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : payment.status === 'refuse' ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-amber-50 text-amber-700 ring-amber-200'}`}>
+                          {payment.status === 'valide' ? 'Validé' : payment.status === 'refuse' ? 'Refusé' : 'En attente'}
+                        </span>
+                      </div>
+                      <div className="mt-2 space-y-1 text-sm text-slate-600">
+                        <div>Déposé le {formatDatetime(payment.created_at)}</div>
+                        <div>Montant déclaré : {payment.amount_declared !== null && payment.amount_declared !== undefined ? formatPrice(payment.amount_declared, devise) : '—'}</div>
+                        {payment.amount_validated !== null && payment.amount_validated !== undefined ? <div>Montant validé : {formatPrice(payment.amount_validated, devise)}</div> : null}
+                        {payment.validated_at ? <div>Traité le {formatDatetime(payment.validated_at)}{payment.validator_name ? ` par ${payment.validator_name}` : ''}</div> : null}
+                        {payment.note ? <div>Note : {payment.note}</div> : null}
+                      </div>
+                      {url ? (
+                        isImage ? (
+                          <a href={url} target="_blank" rel="noreferrer" className="mt-2 block w-fit overflow-hidden rounded-xl ring-1 ring-slate-200">
+                            <img src={url} alt="Preuve de paiement" className="max-h-40 w-auto max-w-full object-contain" />
+                          </a>
+                        ) : (
+                          <a className="btn-secondary btn-sm mt-2" href={url} target="_blank" rel="noreferrer"><Icon name="eye" className="h-4 w-4" /> Ouvrir la preuve</a>
+                        )
+                      ) : null}
+                      {payment.kind === 'complement' && payment.status === 'en_attente' ? (
+                        <form
+                          className="mt-3 space-y-2"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            post(
+                              `/api/admin/inscriptions/${id}/proofs/${payment.id}/validate`,
+                              { amount_validated: Number(new FormData(e.target).get('amount_validated')) },
+                              'Tranche validée.'
+                            );
+                          }}
+                        >
+                          <label className="label">Montant validé ({devise})</label>
+                          <input className="input" type="number" name="amount_validated" min="1" step="1" required defaultValue={payment.amount_declared || ''} />
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <button className="btn-primary flex-1" type="submit">Valider cette tranche</button>
+                            <button className="btn-danger flex-1" type="button" onClick={() => post(`/api/admin/inscriptions/${id}/proofs/${payment.id}/refuse`, {}, 'Preuve refusée.')}>Refuser</button>
+                          </div>
+                        </form>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-400">Aucun paiement enregistré pour le moment.</p>
+            )}
+            {Number(inscription.amount_received) > 0 && prix - Number(inscription.amount_received) > 0 ? (
+              <p className="mt-4 text-sm font-semibold text-red-600">Reste à payer : {formatPrice(prix - Number(inscription.amount_received), devise)}</p>
+            ) : null}
           </div>
 
           <div className="card">
@@ -213,5 +319,33 @@ export default function InscriptionShow() {
         </div>
       </div>
     </>
+  );
+}
+
+function WhatsAppConfirmButton({ inscription, prix, devise, payments, lastValidated, trackingUrl }) {
+  const paid = Number(inscription.amount_received) || 0;
+  const reste = Math.max(0, prix - paid);
+  const validatedComplements = (payments || []).filter((item) => item.kind === 'complement' && item.status === 'valide');
+  const installmentNumber = 1 + validatedComplements.length;
+  const lastComplement = [...validatedComplements].reverse()[0];
+  const installmentAmount = lastValidated?.amount
+    || lastComplement?.amount_validated
+    || inscription.amount_received;
+  const text = paymentConfirmWhatsAppText({
+    fullName: inscription.full_name,
+    formation: inscription.formation_titre,
+    installmentLabel: `votre ${ordinalFr(installmentNumber)} tranche`,
+    amountPaid: formatPrice(installmentAmount, devise),
+    totalPaid: formatPrice(paid, devise),
+    reste: formatPrice(reste, devise),
+    trackingUrl,
+    complete: reste <= 0,
+  });
+  const href = buildWhatsAppUrl(inscription.phone, text);
+  if (!href) return null;
+  return (
+    <a className="btn-secondary mt-4 w-full" href={href} target="_blank" rel="noopener noreferrer">
+      <Icon name="phone" className="h-4 w-4" /> Envoyer confirmation sur WhatsApp
+    </a>
   );
 }
