@@ -1,21 +1,162 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
-    { "source": "/feature.html", "destination": "/", "permanent": false },
-    { "source": "/feature", "destination": "/", "permanent": false },
-    { "source": "/price.html", "destination": "/", "permanent": false },
-    { "source": "/price", "destination": "/", "permanent": false },
-    { "source": "/quote.html", "destination": "/", "permanent": false },
-    { "source": "/quote", "destination": "/", "permanent": false },
-    { "source": "/team.html", "destination": "/", "permanent": false },
-    { "source": "/team", "destination": "/", "permanent": false },
-    { "source": "/testimonial.html", "destination": "/", "permanent": false },
-    { "source": "/testimonial", "destination": "/", "permanent": false },
-    { "source": "/blog.html", "destination": "/actualites.html", "permanent": false },
-    { "source": "/blog", "destination": "/actualites.html", "permanent": false },
-    { "source": "/detail.html", "destination": "/", "permanent": false },
-    { "source": "/detail", "destination": "/", "permanent": false },
-    { "source": "/ressources.html", "destination": "/", "permanent": false },
-    { "source": "/ressources", "destination": "/", "permanent": false }
+  "routes": [
+    {
+      "src": "^/procope-admin(?:/.*)?$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/procope-api(?:/.*)?$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/AGENTS\\.md$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/README\\.md$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/LICENSE\\.txt$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/\\.vscode(?:/.*)?$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/PHOTOS-PROCOPE(?:/.*)?$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/imgremp(?:/.*)?$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/scripts(?:/.*)?$",
+      "status": 404,
+      "dest": "/__introuvable__"
+    },
+    {
+      "src": "^/feature\\.html$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/feature$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/price\\.html$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/price$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/quote\\.html$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/quote$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/team\\.html$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/team$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/testimonial\\.html$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/testimonial$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/blog\\.html$",
+      "status": 307,
+      "headers": {
+        "Location": "/actualites.html"
+      }
+    },
+    {
+      "src": "^/blog$",
+      "status": 307,
+      "headers": {
+        "Location": "/actualites.html"
+      }
+    },
+    {
+      "src": "^/detail\\.html$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/detail$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/ressources\\.html$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/ressources$",
+      "status": 307,
+      "headers": {
+        "Location": "/"
+      }
+    }
   ]
 }

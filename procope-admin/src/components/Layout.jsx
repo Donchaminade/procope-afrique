@@ -11,7 +11,7 @@ function navClass(isActive) {
 }
 
 export default function Layout() {
-  const { user, logout, can, mock } = useAuth();
+  const { user, logout, can } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -157,11 +157,6 @@ export default function Layout() {
         </header>
 
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-          {mock ? (
-            <div className="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
-              Mode aperçu local : les données sont des exemples. Les appels JSON vers <span className="font-mono">/api/admin/*</span> reprendront dès qu&apos;un serveur compatible répondra.
-            </div>
-          ) : null}
           <Outlet />
         </main>
 

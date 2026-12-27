@@ -75,9 +75,9 @@ Le site vitrine reste sur **Vercel**. L’API PHP ira plus tard sur **Hostinger*
 4. Laisser Vercel rediriger `www` → apex (ou l’inverse) selon l’option proposée.
 
 **Plus tard — Hostinger (API, attendre le feu vert) :**
-- Créer le sous-domaine `api.procopeafrique.org` → IP du VPS / hébergement Hostinger.
+- L’API de production est servie sur `https://procope.grosbit.com`.
 - Document root = `procope-api/public`.
-- Le jour J, confirmer `PROD_API_BASE` dans `js/api-config.js` (valeur actuelle : `https://api.procopeafrique.org`).
+- `PROD_API_BASE` dans `js/api-config.js` pointe vers `https://procope.grosbit.com`.
 
 **CORS** (déjà multi-origines dans `procope-api/.env.example`) :
 `https://procopeafrique.org`, `https://www.procopeafrique.org`, `https://procopeafrique.vercel.app`. En local, ajouter `http://127.0.0.1:5501` dans le vrai `.env`.

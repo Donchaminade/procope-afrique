@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { apiGet, apiPost, getStoredUser, getToken, isMockMode, setMockMode, setSession } from '../api/index.js';
+import { apiGet, apiPost, getStoredUser, getToken, setSession } from '../api/index.js';
 import { isAtLeast } from '../utils.js';
 
 const AuthContext = createContext(null);
@@ -7,20 +7,23 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStoredUser());
   const [ready, setReady] = useState(false);
-  const [mock, setMock] = useState(() => isMockMode());
 
   useEffect(() => {
     let cancelled = false;
     async function boot() {
-      if (!getToken() && !isMockMode()) {
-        if (!cancelled) setReady(true);
+      if (!getToken()) {
+        if (!cancelled) {
+          setUser(null);
+          setSession('', null);
+          setReady(true);
+        }
         return;
       }
       try {
-        const data = await apiGet('/api/admin/me');
+        const data = await apiGet('/api/admin/auth/me');
         if (!cancelled && data?.user) {
           setUser(data.user);
-          setSession(getToken() || 'session', data.user);
+          setSession(getToken(), data.user);
         }
       } catch {
         if (!cancelled) {
@@ -28,10 +31,7 @@ export function AuthProvider({ children }) {
           setSession('', null);
         }
       } finally {
-        if (!cancelled) {
-          setMock(isMockMode());
-          setReady(true);
-        }
+        if (!cancelled) setReady(true);
       }
     }
     boot();
@@ -39,44 +39,30 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (email, password) => {
-    const data = await apiPost('/api/admin/login', { email, password });
+    const data = await apiPost('/api/admin/auth/login', { email, password });
     const nextUser = data.user;
-    setSession(data.token || 'session', nextUser);
+    setSession(data.token, nextUser);
     setUser(nextUser);
-    setMock(isMockMode());
     return nextUser;
-  }, []);
-
-  const enterPreview = useCallback(async () => {
-    setMockMode(true);
-    const data = await apiPost('/api/admin/login', { email: 'admin@procope.test', password: 'preview' });
-    setSession(data.token || 'mock-token', data.user);
-    setUser(data.user);
-    setMock(true);
-    return data.user;
   }, []);
 
   const logout = useCallback(async () => {
     try {
-      await apiPost('/api/admin/logout', {});
+      await apiPost('/api/admin/auth/logout', {});
     } catch {
       /* ignore */
     }
     setSession('', null);
     setUser(null);
-    setMockMode(false);
-    setMock(false);
   }, []);
 
   const value = useMemo(() => ({
     user,
     ready,
-    mock,
     login,
     logout,
-    enterPreview,
     can: (minimum) => isAtLeast(user?.role, minimum),
-  }), [user, ready, mock, login, logout, enterPreview]);
+  }), [user, ready, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
