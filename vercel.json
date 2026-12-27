@@ -16,20 +16,18 @@
     { "source": "/detail.html", "destination": "/", "permanent": false },
     { "source": "/detail", "destination": "/", "permanent": false },
     { "source": "/ressources.html", "destination": "/", "permanent": false },
-    { "source": "/ressources", "destination": "/", "permanent": false }
-  ],
-  "rewrites": [
-    { "source": "/procope-admin", "destination": "/__introuvable__" },
-    { "source": "/procope-admin/:path*", "destination": "/__introuvable__" },
-    { "source": "/procope-api", "destination": "/__introuvable__" },
-    { "source": "/procope-api/:path*", "destination": "/__introuvable__" },
-    { "source": "/AGENTS.md", "destination": "/__introuvable__" },
-    { "source": "/README.md", "destination": "/__introuvable__" },
-    { "source": "/LICENSE.txt", "destination": "/__introuvable__" },
-    { "source": "/.vscode/:path*", "destination": "/__introuvable__" },
-    { "source": "/PHOTOS-PROCOPE/:path*", "destination": "/__introuvable__" },
-    { "source": "/imgremp/:path*", "destination": "/__introuvable__" },
-    { "source": "/scripts", "destination": "/__introuvable__" },
-    { "source": "/scripts/:path*", "destination": "/__introuvable__" }
+    { "source": "/ressources", "destination": "/", "permanent": false },
+    { "source": "/procope-admin", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/procope-admin/:path*", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/procope-api", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/procope-api/:path*", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/AGENTS.md", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/README.md", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/LICENSE.txt", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/.vscode/:path*", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/PHOTOS-PROCOPE/:path*", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/imgremp/:path*", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/scripts", "destination": "/__introuvable__", "permanent": false },
+    { "source": "/scripts/:path*", "destination": "/__introuvable__", "permanent": false }
   ]
 }

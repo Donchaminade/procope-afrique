@@ -1,0 +1,11 @@
+# Fichiers internes : ne pas publier sur le site vitrine Vercel.
+procope-admin
+procope-api
+AGENTS.md
+README.md
+LICENSE.txt
+.vscode
+scripts
+PHOTOS-PROCOPE
+imgremp
+startup-website-template.jpg
