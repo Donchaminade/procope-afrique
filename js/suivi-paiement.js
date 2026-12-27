@@ -106,6 +106,9 @@
         html += '<div class="col-sm-4"><div class="pc-track-stat"><span>Déjà validé</span><strong>' + esc(formatPrice(dossier.amount_paid, dossier.devise)) + '</strong></div></div>';
         html += '</div>';
         html += '<div class="pc-track-reste mb-4"><span>Reste à payer</span><strong>' + esc(formatPrice(dossier.reste, dossier.devise)) + '</strong></div>';
+        if (Number(dossier.amount_paid) > 0 || dossier.receipt_available) {
+            html += '<p class="mb-4"><button type="button" class="btn btn-primary" id="sp-receipt">Télécharger mon reçu (PDF)</button></p>';
+        }
         html += '<h3 class="h6 pc-navy mb-3">Historique des paiements</h3>';
         if ((dossier.history || []).length) {
             html += '<ul class="list-unstyled mb-0">';
@@ -143,6 +146,35 @@
         var proofForm = document.getElementById('sp-proof-form');
         if (proofForm) {
             proofForm.addEventListener('submit', submitProof);
+        }
+        var receiptBtn = document.getElementById('sp-receipt');
+        if (receiptBtn) {
+            receiptBtn.addEventListener('click', function () {
+                receiptBtn.disabled = true;
+                fetch(API_BASE + '/api/inscriptions/track/receipt?ref=' + encodeURIComponent(dossier.reference))
+                    .then(function (response) {
+                        if (!response.ok) {
+                            return response.json().then(function (json) {
+                                throw new Error(json.error || 'Reçu indisponible.');
+                            });
+                        }
+                        return response.blob();
+                    })
+                    .then(function (blob) {
+                        var url = URL.createObjectURL(blob);
+                        var link = document.createElement('a');
+                        link.href = url;
+                        link.download = 'Recu-PROCOPE-' + dossier.reference + '.pdf';
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        URL.revokeObjectURL(url);
+                    })
+                    .catch(function (err) {
+                        window.alert(err.message || 'Téléchargement du reçu impossible.');
+                    })
+                    .then(function () { receiptBtn.disabled = false; });
+            });
         }
         var again = document.getElementById('sp-new-search');
         if (again) {

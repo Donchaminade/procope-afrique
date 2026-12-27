@@ -5,7 +5,8 @@
  * Il doit être inclus AVANT tout script qui appelle l'API
  * (js/procope.js, js/inscription-formation.js, js/offres-emploi.js,
  *  js/projets-incubes.js, js/hero-formation.js, js/candidature-formation.js,
- *  js/temoignages.js, js/galeries.js).
+ *  js/temoignages.js, js/galeries.js, js/formation-popup.js,
+ *  js/suivi-paiement.js).
  *
  * Les scripts consommateurs lisent window.PROCOPE_API_BASE (avec un
  * fallback local si ce fichier venait à manquer).

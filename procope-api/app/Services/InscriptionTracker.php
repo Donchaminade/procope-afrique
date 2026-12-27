@@ -39,6 +39,7 @@ final class InscriptionTracker
             'payment_state'   => Inscription::paymentState($row),
             'history'         => self::history($row),
             'can_submit_proof'=> ($row['statut'] ?? '') !== 'refuse',
+            'receipt_available'=> $paid > 0,
             'tracking_url'    => PaymentSettings::trackingUrl((string) $row['uuid']),
         ];
     }

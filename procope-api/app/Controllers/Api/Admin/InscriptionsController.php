@@ -13,6 +13,7 @@ use App\Services\Auth;
 use App\Services\InscriptionTracker;
 use App\Services\Mailer;
 use App\Services\PaymentSettings;
+use App\Services\ReceiptPdf;
 use App\Services\Uploader;
 use App\Support\JsonAdmin;
 
@@ -110,12 +111,14 @@ final class InscriptionsController
             $subject = Mailer::subjectFor('payment', $mailData, $statut === 'valide'
                 ? 'Votre inscription est confirmée — ' . ($formation['titre'] ?? 'Formation PROCOPE')
                 : 'Paiement partiel reçu — ' . ($formation['titre'] ?? 'Formation PROCOPE'));
+            $fresh = Inscription::find($id) ?: $inscription;
             Mailer::send(
                 $inscription['email'],
                 $subject,
                 $html,
                 $statut === 'valide' ? 'paiement_confirme' : 'paiement_partiel',
-                $id
+                $id,
+                ReceiptPdf::mailAttachments($fresh)
             );
         }
         Response::json(['message' => $statut === 'valide'
@@ -123,12 +126,23 @@ final class InscriptionsController
             : 'Paiement partiel enregistré.']);
     }
 
+    /** GET /api/admin/inscriptions/{id}/receipt — reçu PDF si un paiement a été validé. */
+    public function receipt(Request $request): void
+    {
+        $inscription = Inscription::find((int) $request->params['id'])
+            ?: JsonAdmin::fail('Inscription introuvable.', 404);
+        if (!ReceiptPdf::canIssue($inscription)) {
+            JsonAdmin::fail('Aucun paiement validé : le reçu n\'est pas encore disponible.', 409);
+        }
+        ReceiptPdf::stream($inscription, 'attachment');
+    }
+
     public function sendMail(Request $request): void
     {
         $id = (int) $request->params['id'];
         $inscription = Inscription::find($id) ?: JsonAdmin::fail('Inscription introuvable.', 404);
         $type = $request->input('type', '');
-        if (!in_array($type, ['renvoi_confirmation', 'rappel_paiement'], true)) {
+        if (!in_array($type, ['renvoi_confirmation', 'rappel_paiement', 'payment'], true)) {
             JsonAdmin::fail("Type d'envoi invalide.", 422);
         }
         if (!$inscription['email']) {
@@ -154,27 +168,42 @@ final class InscriptionsController
             $subject = Mailer::subjectFor('confirmation', $mailData,
                 'Votre inscription — ' . ($formation['titre'] ?? 'Formation PROCOPE'));
             $label = 'Confirmation d\'inscription renvoyée';
+            $error = Mailer::sendNow($inscription['email'], $subject, $html, $type, $id);
         } else {
-            if ($inscription['statut'] !== 'paiement_partiel') {
+            if ($type === 'rappel_paiement' && $inscription['statut'] !== 'paiement_partiel') {
                 JsonAdmin::fail('Le rappel de paiement est réservé aux inscriptions en statut « Paiement partiel ».', 422);
             }
+            if ($type === 'payment' && (float) ($inscription['amount_received'] ?? 0) <= 0) {
+                JsonAdmin::fail('Aucun paiement validé : impossible de renvoyer le reçu.', 422);
+            }
             $received = (float) ($inscription['amount_received'] ?? $inscription['amount_declared'] ?? 0);
+            $statutMail = ((float) ($inscription['amount_received'] ?? 0) >= $prix) ? 'valide' : 'paiement_partiel';
             $mailData = [
                 'inscription'     => $inscription,
                 'formation'       => $formation,
-                'statut'          => 'paiement_partiel',
+                'statut'          => $statutMail,
                 'amount_received' => $received,
                 'reste'           => max(0.0, $prix - $received),
                 'slots'           => $slots,
                 'tracking_url'    => PaymentSettings::trackingUrl((string) $inscription['uuid']),
-                'cta_label'       => 'Compléter mon paiement',
+                'cta_label'       => $statutMail === 'valide' ? 'Suivre mon inscription' : 'Compléter mon paiement',
             ];
             $html = Mailer::template('payment', $mailData);
-            $subject = Mailer::subjectFor('payment', $mailData,
-                'Rappel — reste à payer pour la formation ' . ($formation['titre'] ?? 'PROCOPE'));
-            $label = 'Rappel de paiement envoyé';
+            $subject = Mailer::subjectFor('payment', $mailData, $type === 'rappel_paiement'
+                ? 'Rappel — reste à payer pour la formation ' . ($formation['titre'] ?? 'PROCOPE')
+                : ($statutMail === 'valide'
+                    ? 'Votre reçu de paiement — ' . ($formation['titre'] ?? 'Formation PROCOPE')
+                    : 'Paiement partiel reçu — ' . ($formation['titre'] ?? 'Formation PROCOPE')));
+            $label = $type === 'rappel_paiement' ? 'Rappel de paiement envoyé' : 'E-mail de paiement renvoyé';
+            $error = Mailer::sendNow(
+                $inscription['email'],
+                $subject,
+                $html,
+                $type,
+                $id,
+                ReceiptPdf::mailAttachments($inscription)
+            );
         }
-        $error = Mailer::sendNow($inscription['email'], $subject, $html, $type, $id);
         Audit::log('inscription.send_mail', 'inscription', $id, [
             'type' => $type,
             'to'   => $inscription['email'],
@@ -258,12 +287,14 @@ final class InscriptionsController
             $subject = Mailer::subjectFor('payment', $mailData, $statut === 'valide'
                 ? 'Votre inscription est confirmée — ' . ($formation['titre'] ?? 'Formation PROCOPE')
                 : 'Paiement partiel reçu — ' . ($formation['titre'] ?? 'Formation PROCOPE'));
+            $fresh = Inscription::find($id) ?: $inscription;
             Mailer::send(
                 $inscription['email'],
                 $subject,
                 $html,
                 $statut === 'valide' ? 'paiement_confirme' : 'paiement_partiel',
-                $id
+                $id,
+                ReceiptPdf::mailAttachments($fresh)
             );
         }
 
