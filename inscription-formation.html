@@ -279,7 +279,7 @@
 
                         <div class="cand-cta-block bg-primary rounded p-4 text-white">
                             <h5 class="text-white mb-2"><i class="fa fa-exclamation-triangle me-2" aria-hidden="true"></i>Les places sont limitées !</h5>
-                            <p class="mb-0 small opacity-90">Votre place est confirmée après réception et vérification de votre preuve de dépôt ou de paiement.</p>
+                            <p class="mb-0 small opacity-90">Effectuez le dépôt ou le paiement avant de remplir le formulaire. Votre place est confirmée après vérification de la preuve jointe.</p>
                         </div>
                     </div>
 
@@ -287,7 +287,10 @@
                     <div class="col-lg-7">
                         <div class="bg-light rounded p-4 p-md-5">
                             <h4 class="mb-1">Formulaire d'inscription</h4>
-                            <p class="text-muted small mb-4">Les champs marqués * sont obligatoires.</p>
+                            <p class="text-muted small mb-3">Les champs marqués * sont obligatoires.</p>
+                            <div class="if-pay-reminder rounded p-3 mb-4" role="note">
+                                <p class="mb-0 small"><strong>Avant de remplir ce formulaire :</strong> effectuez le dépôt ou le paiement des frais de participation, puis joignez obligatoirement le reçu ou la capture de paiement.</p>
+                            </div>
                             <div id="if-form-error" class="alert alert-danger d-none" role="alert"></div>
                             <form id="inscription-form" novalidate>
                                 <!-- Honeypot anti-spam : doit rester vide -->
@@ -390,9 +393,9 @@
                                     </div>
 
                                     <div class="col-12">
-                                        <label for="if-proof" class="form-label">Preuve de dépôt ou de paiement <span class="text-muted fw-normal">(JPEG, PNG ou PDF — 5 Mo max)</span></label>
-                                        <input type="file" id="if-proof" name="payment_proof" class="form-control border-0 bg-white" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
-                                        <div class="form-text">Vous pouvez aussi l'envoyer plus tard sur WhatsApp, mais votre place n'est confirmée qu'après réception.</div>
+                                        <label for="if-proof" class="form-label">Preuve de dépôt ou de paiement * <span class="text-muted fw-normal">(JPEG, PNG ou PDF — 5 Mo max)</span></label>
+                                        <input type="file" id="if-proof" name="payment_proof" class="form-control border-0 bg-white" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" required>
+                                        <div class="form-text">Effectuez le dépôt ou le paiement avant de remplir ce formulaire, puis joignez ici obligatoirement le reçu ou la capture de paiement.</div>
                                     </div>
 
                                     <div class="col-12">

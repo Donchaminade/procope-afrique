@@ -4,7 +4,8 @@ import { apiDownload, apiGet, apiPost } from '../../api/index.js';
 import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import { PROJECT_BADGES, PROJECT_STATUT_LABELS } from '../../constants.js';
-import { confirmAction, formatDatetime, initials, phoneDigits } from '../../utils.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
+import { confirmAction, formatDatetime, initials } from '../../utils.js';
 
 export default function DepotShow() {
   const { id } = useParams();
@@ -58,7 +59,7 @@ export default function DepotShow() {
             <h2 className="card-title"><span className="card-title-icon"><Icon name="identification" /></span>Informations du porteur</h2>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <div><dt className="text-xs font-semibold uppercase text-slate-400">E-mail</dt><dd className="mt-1"><a className="text-brand-blue" href={`mailto:${application.email}`}>{application.email}</a></dd></div>
-              <div><dt className="text-xs font-semibold uppercase text-slate-400">Téléphone</dt><dd className="mt-1">{application.phone ? <a className="text-brand-blue" href={`tel:${phoneDigits(application.phone)}`}>{application.phone}</a> : 'Non renseigné'}</dd></div>
+              <div><dt className="text-xs font-semibold uppercase text-slate-400">Téléphone</dt><dd className="mt-1"><WhatsAppPhone phone={application.phone} empty="Non renseigné" /></dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Origine</dt><dd className="mt-1">{application.call_title || 'Candidature spontanée'}</dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Nom du projet porté</dt><dd className="mt-1">{application.project_name || '—'}</dd></div>
               <div><dt className="text-xs font-semibold uppercase text-slate-400">Secteur</dt><dd className="mt-1">{application.sector || '—'}</dd></div>

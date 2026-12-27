@@ -151,6 +151,26 @@
         event.preventDefault();
         els.formError.classList.add('d-none');
 
+        var proofInput = document.getElementById('if-proof');
+        var proofFile = proofInput && proofInput.files && proofInput.files[0] ? proofInput.files[0] : null;
+        if (!proofFile) {
+            showFormError('Veuillez joindre votre preuve de dépôt ou de paiement (JPEG, PNG ou PDF, 5 Mo max). Effectuez d\'abord le dépôt, puis joignez le reçu ou la capture.');
+            if (proofInput) { proofInput.focus(); }
+            return;
+        }
+        var allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+        var allowedExt = /\.(jpe?g|png|pdf)$/i;
+        if (allowedTypes.indexOf(proofFile.type) === -1 && !allowedExt.test(proofFile.name || '')) {
+            showFormError('Format de preuve non accepté. Envoyez une image JPEG/PNG ou un PDF.');
+            proofInput.focus();
+            return;
+        }
+        if (proofFile.size > 5 * 1024 * 1024) {
+            showFormError('La preuve de paiement est trop volumineuse (5 Mo maximum).');
+            proofInput.focus();
+            return;
+        }
+
         if (!els.form.reportValidity()) { return; }
 
         // Validation du montant partiel (le serveur re-vérifie de toute façon)

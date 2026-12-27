@@ -164,7 +164,7 @@ par `public/assets/admin.js` (données passées via attributs `data-*`, compatib
 | Méthode | Route | Description |
 |---------|-------|-------------|
 | `GET` | `/api/formations/active` | Formation ouverte (titre, intro, programme, prix, lieu, créneaux) + options du formulaire ; `{open:false, message}` sinon |
-| `POST` | `/api/inscriptions` | Inscription multipart (champs + `payment_proof` optionnel) ; statut `preinscrit` ou `preuve_recue` ; envoie les mails |
+| `POST` | `/api/inscriptions` | Inscription multipart (champs + `payment_proof` obligatoire, JPEG/PNG/PDF, 5 Mo max) ; statut `preuve_recue` ; 422 si la preuve manque ou est invalide ; envoie les mails |
 | `POST` | `/api/contacts` | Message du formulaire de contact (`name`, `email?`, `phone?`, `subject?`, `message`) ; honeypot + rate-limit 5/h/IP ; notifie l'équipe |
 | `GET` | `/api/offres` | Offres d'emploi publiées non clôturées (titre, slug, contrat, lieu, salaire, clôture, extrait, `image` = URL de l'affiche principale ou null) |
 | `GET` | `/api/offres/{slug}` | Détail complet d'une offre publiée (404 si dépubliée/inexistante) + `images` (galerie, affiche principale en premier) |

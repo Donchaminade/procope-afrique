@@ -7,6 +7,7 @@ import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_STATUT_LABELS } from '../../constants.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
 import { downloadBlob, formatDatetime, initials } from '../../utils.js';
 
 export default function InscriptionsIndex() {
@@ -111,7 +112,7 @@ export default function InscriptionsIndex() {
                     </div>
                   </div>
                   <div className="data-card-meta">
-                    <CardMeta label="Téléphone">{row.phone}</CardMeta>
+                    <CardMeta label="Téléphone"><WhatsAppPhone phone={row.phone} /></CardMeta>
                     <CardMeta label="Ville">{row.city || '—'}</CardMeta>
                     <CardMeta label="Paiement">{row.payment_method === 'mobile_money' ? 'Mobile Money' : row.payment_method === 'ecobank' ? 'Ecobank' : '—'}</CardMeta>
                     <CardMeta label="Preuve">{row.payment_proof_path ? 'Oui' : '—'}</CardMeta>
@@ -136,7 +137,7 @@ export default function InscriptionsIndex() {
                           <span className="font-semibold text-brand-navy">{row.full_name}</span>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap">{row.phone}</td>
+                      <td className="whitespace-nowrap"><WhatsAppPhone phone={row.phone} /></td>
                       <td>{row.city || '—'}</td>
                       <td className="whitespace-nowrap">{row.payment_method === 'mobile_money' ? 'Mobile Money' : row.payment_method === 'ecobank' ? 'Ecobank' : '—'}</td>
                       <td>{row.payment_proof_path ? <span className="inline-flex items-center gap-1 font-medium text-emerald-600"><Icon name="paper-clip" className="h-4 w-4" /> Oui</span> : <span className="text-slate-400">—</span>}</td>

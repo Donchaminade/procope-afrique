@@ -63,6 +63,7 @@
             '<strong>Frais de participation :</strong> ' + esc(formatPrice(f.prix, f.devise)) + '</p>' +
             (f.lieu ? '<p class="mb-4"><i class="fa fa-map-marker-alt text-primary me-2" aria-hidden="true"></i>' +
                 '<strong>Lieu :</strong> ' + esc(f.lieu) + '</p>' : '') +
+            '<p class="small text-muted mb-3">Effectuez le d\u00e9p\u00f4t ou le paiement avant de remplir le formulaire, puis joignez obligatoirement le re\u00e7u ou la capture.</p>' +
             '<a href="inscription-formation.html" class="btn btn-primary btn-lg w-100 py-3">' +
             '<i class="fa fa-calendar-check me-2" aria-hidden="true"></i>S\u2019inscrire maintenant</a>' +
             '</div>';
