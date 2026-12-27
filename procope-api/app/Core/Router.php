@@ -50,6 +50,9 @@ final class Router
         }
 
         if ($pathMatched) {
+            if (str_starts_with($request->path, '/api/')) {
+                Response::json(['error' => 'Méthode non autorisée'], 405);
+            }
             Response::abort(405, 'Méthode non autorisée');
         }
         if (str_starts_with($request->path, '/api/')) {

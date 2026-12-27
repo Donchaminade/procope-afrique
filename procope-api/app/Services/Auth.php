@@ -10,12 +10,21 @@ final class Auth
     private static ?array $user = null;
     private static bool $loaded = false;
 
+    public static function setApiUser(?array $user): void
+    {
+        self::$user = $user;
+        self::$loaded = true;
+    }
+
     public static function user(): ?array
     {
         if (self::$loaded) {
             return self::$user;
         }
         self::$loaded = true;
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return null;
+        }
         // Compte super admin « racine » défini dans le .env (absent de la table users)
         if (!empty($_SESSION['is_root_admin'])) {
             self::$user = [

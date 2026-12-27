@@ -7,6 +7,26 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
 use App\Controllers\Api\PublicController;
+use App\Controllers\Api\Admin\ArchivesController as JsonArchivesController;
+use App\Controllers\Api\Admin\AuthController as JsonAuthController;
+use App\Controllers\Api\Admin\AutomationsController as JsonAutomationsController;
+use App\Controllers\Api\Admin\DashboardController as JsonDashboardController;
+use App\Controllers\Api\Admin\FormationsController as JsonFormationsController;
+use App\Controllers\Api\Admin\GalleriesController as JsonGalleriesController;
+use App\Controllers\Api\Admin\IncubationCallsController as JsonIncubationCallsController;
+use App\Controllers\Api\Admin\InscriptionsController as JsonInscriptionsController;
+use App\Controllers\Api\Admin\JobApplicationsController as JsonJobApplicationsController;
+use App\Controllers\Api\Admin\JobOffersController as JsonJobOffersController;
+use App\Controllers\Api\Admin\MessagesController as JsonMessagesController;
+use App\Controllers\Api\Admin\ProjectApplicationsController as JsonProjectApplicationsController;
+use App\Controllers\Api\Admin\ProjectsController as JsonProjectsController;
+use App\Controllers\Api\Admin\SettingsController as JsonSettingsController;
+use App\Controllers\Api\Admin\SurveillanceController as JsonSurveillanceController;
+use App\Controllers\Api\Admin\TestimonialsController as JsonTestimonialsController;
+use App\Controllers\Api\Admin\UsersController as JsonUsersController;
+use App\Middleware\ApiAuthMiddleware;
+use App\Middleware\ApiAdminRole;
+use App\Middleware\ApiSuperAdminRole;
 use App\Controllers\Admin\ArchivesController;
 use App\Controllers\Admin\AuthController;
 use App\Controllers\Admin\AutomationsController;
@@ -63,14 +83,22 @@ $request = new Request();
 $isApi = str_starts_with($request->path, '/api/');
 
 if ($isApi) {
-    // CORS : whitelist des origines front
-    $allowed = array_filter(array_map('trim', explode(',', Env::get('CORS_ORIGINS', ''))));
+    // CORS : origines configurées, sinon liste de production par défaut
+    $defaultOrigins = [
+        'https://console.procopeafrique.org',
+        'https://console-procope.vercel.app',
+        'https://procopeafrique.org',
+        'https://www.procopeafrique.org',
+    ];
+    $configured = array_values(array_filter(array_map('trim', explode(',', (string) Env::get('CORS_ORIGINS', '')))));
+    $allowed = array_values(array_unique(array_merge($defaultOrigins, $configured)));
     $origin = $request->origin();
     if ($origin && in_array($origin, $allowed, true)) {
         header('Access-Control-Allow-Origin: ' . $origin);
         header('Vary: Origin');
-        header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-        header('Access-Control-Allow-Headers: Content-Type');
+        header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+        header('Access-Control-Expose-Headers: Content-Disposition');
         header('Access-Control-Max-Age: 86400');
     }
     if ($request->method === 'OPTIONS') {
@@ -113,6 +141,149 @@ $router->post('/api/appels/{slug}/depot', [PublicController::class, 'applyToCall
 $router->get('/api/temoignages', [PublicController::class, 'listTestimonials']);
 $router->post('/api/temoignages', [PublicController::class, 'createTestimonial']);
 $router->get('/api/galeries', [PublicController::class, 'listGalleries']);
+
+// API JSON console admin (Bearer)
+$jsonAuth = [ApiAuthMiddleware::class];
+$jsonAdmin = [ApiAuthMiddleware::class, ApiAdminRole::class];
+$jsonSuper = [ApiAuthMiddleware::class, ApiSuperAdminRole::class];
+
+$router->post('/api/admin/auth/login', [JsonAuthController::class, 'login']);
+$router->post('/api/admin/login', [JsonAuthController::class, 'login']);
+$router->get('/api/admin/auth/me', [JsonAuthController::class, 'me'], $jsonAuth);
+$router->get('/api/admin/me', [JsonAuthController::class, 'me'], $jsonAuth);
+$router->post('/api/admin/auth/logout', [JsonAuthController::class, 'logout'], $jsonAuth);
+$router->post('/api/admin/logout', [JsonAuthController::class, 'logout'], $jsonAuth);
+$router->get('/api/admin/nav-counts', [JsonAuthController::class, 'navCounts'], $jsonAuth);
+$router->get('/api/admin/dashboard', [JsonDashboardController::class, 'index'], $jsonAuth);
+
+$router->get('/api/admin/formations', [JsonFormationsController::class, 'index'], $jsonAuth);
+$router->get('/api/admin/formations/options', [JsonFormationsController::class, 'options'], $jsonAuth);
+$router->post('/api/admin/formations', [JsonFormationsController::class, 'store'], $jsonAdmin);
+$router->get('/api/admin/formations/{id}', [JsonFormationsController::class, 'show'], $jsonAuth);
+$router->post('/api/admin/formations/{id}', [JsonFormationsController::class, 'update'], $jsonAdmin);
+$router->post('/api/admin/formations/{id}/toggle', [JsonFormationsController::class, 'toggle'], $jsonAdmin);
+$router->post('/api/admin/formations/{id}/archive', [JsonFormationsController::class, 'archive'], $jsonAdmin);
+$router->post('/api/admin/formations/{id}/delete', [JsonFormationsController::class, 'destroy'], $jsonAdmin);
+$router->post('/api/admin/formations/{id}/announce', [JsonFormationsController::class, 'announce'], $jsonAdmin);
+
+$router->get('/api/admin/inscriptions', [JsonInscriptionsController::class, 'index'], $jsonAuth);
+$router->get('/api/admin/inscriptions/export', [InscriptionsController::class, 'export'], [ApiAuthMiddleware::class, ApiAdminRole::class]);
+$router->get('/api/admin/inscriptions/{id}', [JsonInscriptionsController::class, 'show'], $jsonAuth);
+$router->get('/api/admin/inscriptions/{id}/proof', [InscriptionsController::class, 'proof'], $jsonAuth);
+$router->post('/api/admin/inscriptions/{id}/status', [JsonInscriptionsController::class, 'updateStatus'], $jsonAuth);
+$router->post('/api/admin/inscriptions/{id}/validate-payment', [JsonInscriptionsController::class, 'validatePayment'], $jsonAuth);
+$router->post('/api/admin/inscriptions/{id}/send-mail', [JsonInscriptionsController::class, 'sendMail'], $jsonAuth);
+
+$router->get('/api/admin/galeries', [JsonGalleriesController::class, 'index'], $jsonAuth);
+$router->post('/api/admin/galeries', [JsonGalleriesController::class, 'store'], $jsonAdmin);
+$router->get('/api/admin/galeries/{id}', [JsonGalleriesController::class, 'show'], $jsonAuth);
+$router->post('/api/admin/galeries/{id}', [JsonGalleriesController::class, 'update'], $jsonAdmin);
+$router->post('/api/admin/galeries/{id}/publish', [JsonGalleriesController::class, 'publish'], $jsonAdmin);
+$router->post('/api/admin/galeries/{id}/delete', [JsonGalleriesController::class, 'destroy'], $jsonAdmin);
+$router->post('/api/admin/galeries/{id}/images', [JsonGalleriesController::class, 'uploadImages'], $jsonAdmin);
+$router->post('/api/admin/galeries/{id}/images/{img}/delete', [JsonGalleriesController::class, 'deleteImage'], $jsonAdmin);
+$router->post('/api/admin/galeries/{id}/images/{img}/up', [JsonGalleriesController::class, 'moveUp'], $jsonAdmin);
+$router->post('/api/admin/galeries/{id}/images/{img}/down', [JsonGalleriesController::class, 'moveDown'], $jsonAdmin);
+
+$router->get('/api/admin/emplois', [JsonJobOffersController::class, 'index'], $jsonAdmin);
+$router->post('/api/admin/emplois', [JsonJobOffersController::class, 'store'], $jsonAdmin);
+$router->post('/api/admin/emplois/reminders/run', [JsonJobOffersController::class, 'runReminders'], $jsonAdmin);
+$router->get('/api/admin/emplois/candidatures', [JsonJobApplicationsController::class, 'indexAll'], $jsonAdmin);
+$router->get('/api/admin/emplois/candidatures/export', [JobApplicationsController::class, 'exportAll'], $jsonAdmin);
+$router->get('/api/admin/emplois/candidatures/pdf', [JobApplicationsController::class, 'exportAllPdf'], $jsonAdmin);
+$router->get('/api/admin/emplois/candidatures/{id}', [JsonJobApplicationsController::class, 'show'], $jsonAdmin);
+$router->post('/api/admin/emplois/candidatures/{id}/status', [JsonJobApplicationsController::class, 'updateStatus'], $jsonAdmin);
+$router->get('/api/admin/emplois/candidatures/{id}/cv', [JsonJobApplicationsController::class, 'cvMeta'], $jsonAdmin);
+$router->get('/api/admin/emplois/candidatures/{id}/cv/fichier', [JobApplicationsController::class, 'cv'], $jsonAdmin);
+$router->get('/api/admin/emplois/{id}', [JsonJobOffersController::class, 'show'], $jsonAdmin);
+$router->post('/api/admin/emplois/{id}', [JsonJobOffersController::class, 'update'], $jsonAdmin);
+$router->post('/api/admin/emplois/{id}/publish', [JsonJobOffersController::class, 'publish'], $jsonAdmin);
+$router->post('/api/admin/emplois/{id}/archive', [JsonJobOffersController::class, 'archive'], $jsonAdmin);
+$router->post('/api/admin/emplois/{id}/delete', [JsonJobOffersController::class, 'destroy'], $jsonAdmin);
+$router->post('/api/admin/emplois/{id}/announce', [JsonJobOffersController::class, 'announce'], $jsonAdmin);
+$router->post('/api/admin/emplois/{id}/images', [JsonJobOffersController::class, 'uploadImages'], $jsonAdmin);
+$router->post('/api/admin/emplois/{id}/images/{img}/main', [JsonJobOffersController::class, 'setMainImage'], $jsonAdmin);
+$router->post('/api/admin/emplois/{id}/images/{img}/delete', [JsonJobOffersController::class, 'deleteImage'], $jsonAdmin);
+$router->get('/api/admin/emplois/{id}/candidatures', [JsonJobApplicationsController::class, 'index'], $jsonAdmin);
+$router->get('/api/admin/emplois/{id}/candidatures/export', [JobApplicationsController::class, 'export'], $jsonAdmin);
+$router->get('/api/admin/emplois/{id}/candidatures/pdf', [JobApplicationsController::class, 'exportPdf'], $jsonAdmin);
+
+$router->get('/api/admin/appels', [JsonIncubationCallsController::class, 'index'], $jsonAdmin);
+$router->post('/api/admin/appels', [JsonIncubationCallsController::class, 'store'], $jsonAdmin);
+$router->get('/api/admin/appels/{id}', [JsonIncubationCallsController::class, 'show'], $jsonAdmin);
+$router->post('/api/admin/appels/{id}', [JsonIncubationCallsController::class, 'update'], $jsonAdmin);
+$router->post('/api/admin/appels/{id}/publish', [JsonIncubationCallsController::class, 'publish'], $jsonAdmin);
+$router->post('/api/admin/appels/{id}/archive', [JsonIncubationCallsController::class, 'archive'], $jsonAdmin);
+$router->post('/api/admin/appels/{id}/delete', [JsonIncubationCallsController::class, 'destroy'], $jsonAdmin);
+
+$router->get('/api/admin/projets', [JsonProjectsController::class, 'index'], $jsonAdmin);
+$router->post('/api/admin/projets', [JsonProjectsController::class, 'store'], $jsonAdmin);
+$router->get('/api/admin/projets/depots', [JsonProjectApplicationsController::class, 'indexAll'], $jsonAdmin);
+$router->get('/api/admin/projets/depots/export', [ProjectApplicationsController::class, 'exportAll'], $jsonAdmin);
+$router->get('/api/admin/projets/depots/pdf', [ProjectApplicationsController::class, 'exportAllPdf'], $jsonAdmin);
+$router->get('/api/admin/projets/depots/{id}', [JsonProjectApplicationsController::class, 'show'], $jsonAdmin);
+$router->post('/api/admin/projets/depots/{id}/status', [JsonProjectApplicationsController::class, 'updateStatus'], $jsonAdmin);
+$router->post('/api/admin/projets/depots/{id}/prepare', [JsonProjectApplicationsController::class, 'preparePublish'], $jsonAdmin);
+$router->post('/api/admin/projets/depots/{id}/delete', [JsonProjectApplicationsController::class, 'destroy'], $jsonAdmin);
+$router->get('/api/admin/projets/depots/{id}/fichier', [JsonProjectApplicationsController::class, 'fichierMeta'], $jsonAdmin);
+$router->get('/api/admin/projets/depots/{id}/fichier/fichier', [ProjectApplicationsController::class, 'fichier'], $jsonAdmin);
+$router->get('/api/admin/projets/{id}', [JsonProjectsController::class, 'show'], $jsonAdmin);
+$router->post('/api/admin/projets/{id}', [JsonProjectsController::class, 'update'], $jsonAdmin);
+$router->post('/api/admin/projets/{id}/publish', [JsonProjectsController::class, 'publish'], $jsonAdmin);
+$router->post('/api/admin/projets/{id}/archive', [JsonProjectsController::class, 'archive'], $jsonAdmin);
+$router->post('/api/admin/projets/{id}/delete', [JsonProjectsController::class, 'destroy'], $jsonAdmin);
+$router->post('/api/admin/projets/{id}/announce', [JsonProjectsController::class, 'announce'], $jsonAdmin);
+$router->post('/api/admin/projets/{id}/images', [JsonProjectsController::class, 'uploadImages'], $jsonAdmin);
+$router->post('/api/admin/projets/{id}/images/{img}/main', [JsonProjectsController::class, 'setMainImage'], $jsonAdmin);
+$router->post('/api/admin/projets/{id}/images/{img}/delete', [JsonProjectsController::class, 'deleteImage'], $jsonAdmin);
+
+$router->get('/api/admin/temoignages', [JsonTestimonialsController::class, 'index'], $jsonAuth);
+$router->post('/api/admin/temoignages', [JsonTestimonialsController::class, 'store'], $jsonAuth);
+$router->get('/api/admin/temoignages/{id}', [JsonTestimonialsController::class, 'show'], $jsonAuth);
+$router->post('/api/admin/temoignages/{id}', [JsonTestimonialsController::class, 'update'], $jsonAuth);
+$router->post('/api/admin/temoignages/{id}/publish', [JsonTestimonialsController::class, 'publish'], $jsonAuth);
+$router->post('/api/admin/temoignages/{id}/refuse', [JsonTestimonialsController::class, 'refuse'], $jsonAuth);
+$router->post('/api/admin/temoignages/{id}/delete', [JsonTestimonialsController::class, 'destroy'], $jsonAuth);
+
+$router->get('/api/admin/messages', [JsonMessagesController::class, 'index'], $jsonAuth);
+$router->post('/api/admin/messages/delete-batch', [JsonMessagesController::class, 'deleteBatch'], $jsonAuth);
+$router->get('/api/admin/messages/{id}', [JsonMessagesController::class, 'show'], $jsonAuth);
+$router->post('/api/admin/messages/{id}/status', [JsonMessagesController::class, 'updateStatus'], $jsonAuth);
+$router->post('/api/admin/messages/{id}/reply', [JsonMessagesController::class, 'reply'], $jsonAdmin);
+$router->post('/api/admin/messages/{id}/preview-reply', [JsonMessagesController::class, 'previewReply'], $jsonAdmin);
+$router->post('/api/admin/messages/{id}/delete', [JsonMessagesController::class, 'destroy'], $jsonAuth);
+
+$router->get('/api/admin/archives', [JsonArchivesController::class, 'index'], $jsonAuth);
+$router->get('/api/admin/archives/emplois/{id}', [JsonArchivesController::class, 'showOffer'], $jsonAdmin);
+$router->get('/api/admin/archives/emplois/{id}/export', [ArchivesController::class, 'exportOffer'], $jsonAdmin);
+$router->get('/api/admin/archives/emplois/{id}/pdf', [ArchivesController::class, 'exportOfferPdf'], $jsonAdmin);
+$router->post('/api/admin/archives/emplois/{id}/restore', [JsonArchivesController::class, 'restoreOffer'], $jsonAdmin);
+$router->get('/api/admin/archives/projets/{id}', [JsonArchivesController::class, 'showProject'], $jsonAdmin);
+$router->get('/api/admin/archives/projets/{id}/export', [ArchivesController::class, 'exportProject'], $jsonAdmin);
+$router->get('/api/admin/archives/projets/{id}/pdf', [ArchivesController::class, 'exportProjectPdf'], $jsonAdmin);
+$router->post('/api/admin/archives/projets/{id}/restore', [JsonArchivesController::class, 'restoreProject'], $jsonAdmin);
+$router->post('/api/admin/archives/appels/{id}/restore', [JsonArchivesController::class, 'restoreCall'], $jsonAdmin);
+$router->get('/api/admin/archives/{id}', [JsonArchivesController::class, 'show'], $jsonAuth);
+$router->post('/api/admin/archives/{id}/restore', [JsonArchivesController::class, 'restore'], $jsonAdmin);
+
+$router->get('/api/admin/automations', [JsonAutomationsController::class, 'index'], $jsonAdmin);
+$router->post('/api/admin/automations', [JsonAutomationsController::class, 'update'], $jsonAdmin);
+$router->post('/api/admin/automations/test-mail', [JsonAutomationsController::class, 'testMail'], $jsonAdmin);
+$router->post('/api/admin/automations/logs/purge-failed', [JsonAutomationsController::class, 'purgeFailedLogs'], $jsonAdmin);
+$router->get('/api/admin/automations/preview/{template}', [AutomationsController::class, 'preview'], $jsonAdmin);
+$router->get('/api/admin/automations/templates/{name}', [JsonAutomationsController::class, 'showTemplate'], $jsonAdmin);
+$router->post('/api/admin/automations/templates/{name}', [JsonAutomationsController::class, 'saveTemplate'], $jsonAdmin);
+$router->post('/api/admin/automations/templates/{name}/reset', [JsonAutomationsController::class, 'resetTemplate'], $jsonAdmin);
+
+$router->get('/api/admin/users', [JsonUsersController::class, 'index'], $jsonSuper);
+$router->post('/api/admin/users', [JsonUsersController::class, 'store'], $jsonSuper);
+$router->get('/api/admin/users/{id}', [JsonUsersController::class, 'show'], $jsonSuper);
+$router->post('/api/admin/users/{id}', [JsonUsersController::class, 'update'], $jsonSuper);
+$router->post('/api/admin/users/{id}/delete', [JsonUsersController::class, 'destroy'], $jsonSuper);
+
+$router->get('/api/admin/surveillance', [JsonSurveillanceController::class, 'index'], $jsonSuper);
+$router->get('/api/admin/settings', [JsonSettingsController::class, 'index'], $jsonAdmin);
+$router->post('/api/admin/settings', [JsonSettingsController::class, 'update'], $jsonAdmin);
 
 // Auth admin
 $router->get('/admin/login', [AuthController::class, 'showLogin']);

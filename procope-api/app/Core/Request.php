@@ -8,6 +8,9 @@ final class Request
     public string $path;
     /** Paramètres extraits du pattern de route ({id}, ...) */
     public array $params = [];
+    /** @var array<string, mixed> */
+    private array $jsonBody = [];
+    private bool $jsonParsed = false;
 
     public function __construct()
     {
@@ -21,17 +24,89 @@ final class Request
         $this->path = '/' . trim($uri, '/');
     }
 
+    /** @return array<string, mixed> */
+    public function json(): array
+    {
+        if ($this->jsonParsed) {
+            return $this->jsonBody;
+        }
+        $this->jsonParsed = true;
+        $contentType = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? ''));
+        if (!str_contains($contentType, 'application/json')) {
+            return $this->jsonBody;
+        }
+        $raw = file_get_contents('php://input') ?: '';
+        $decoded = json_decode($raw, true);
+        $this->jsonBody = is_array($decoded) ? $decoded : [];
+        return $this->jsonBody;
+    }
+
+    public function bearerToken(): string
+    {
+        $header = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+        if ($header === '' && function_exists('apache_request_headers')) {
+            $headers = apache_request_headers();
+            $header = (string) ($headers['Authorization'] ?? $headers['authorization'] ?? '');
+        }
+        if (preg_match('/^Bearer\s+(\S+)$/i', $header, $m)) {
+            return $m[1];
+        }
+        return '';
+    }
+
     public function input(string $key, ?string $default = null): ?string
     {
-        $value = $_POST[$key] ?? $_GET[$key] ?? $default;
+        if (array_key_exists($key, $_POST)) {
+            $value = $_POST[$key];
+            return is_string($value) ? trim($value) : $default;
+        }
+        $json = $this->json();
+        if (array_key_exists($key, $json)) {
+            return $this->stringify($json[$key], $default);
+        }
+        $value = $_GET[$key] ?? $default;
         return is_string($value) ? trim($value) : $default;
+    }
+
+    /** Valeur brute (mot de passe) : pas de trim. */
+    public function raw(string $key, string $default = ''): string
+    {
+        if (array_key_exists($key, $_POST) && is_string($_POST[$key])) {
+            return $_POST[$key];
+        }
+        $json = $this->json();
+        if (array_key_exists($key, $json) && (is_string($json[$key]) || is_numeric($json[$key]))) {
+            return (string) $json[$key];
+        }
+        return $default;
     }
 
     /** Valeur tableau (checkboxes multiples). */
     public function inputArray(string $key): array
     {
-        $value = $_POST[$key] ?? $_GET[$key] ?? [];
+        if (isset($_POST[$key]) && is_array($_POST[$key])) {
+            return $_POST[$key];
+        }
+        $json = $this->json();
+        if (isset($json[$key]) && is_array($json[$key])) {
+            return $json[$key];
+        }
+        $value = $_GET[$key] ?? [];
         return is_array($value) ? $value : [];
+    }
+
+    private function stringify(mixed $value, ?string $default): ?string
+    {
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+        if (is_string($value)) {
+            return trim($value);
+        }
+        return $default;
     }
 
     public function file(string $key): ?array

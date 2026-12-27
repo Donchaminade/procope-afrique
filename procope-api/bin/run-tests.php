@@ -171,12 +171,13 @@ final class Http
     }
 
     /**
-     * @param array{form?: array, multipart?: array, follow?: bool} $options
-     * @return array{status:int, body:string, content_type:string, location:string}
+     * @param array{form?: array, multipart?: array, json?: array, headers?: array, follow?: bool, include_headers?: bool} $options
+     * @return array{status:int, body:string, content_type:string, location:string, headers:string}
      */
     public function request(string $method, string $path, array $options = []): array
     {
         $ch = curl_init(BASE_URL . $path);
+        $headers = $options['headers'] ?? [];
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => $options['follow'] ?? false,
@@ -184,18 +185,27 @@ final class Http
             CURLOPT_COOKIEFILE     => $this->jar,
             CURLOPT_TIMEOUT        => 30,
             CURLOPT_CUSTOMREQUEST  => $method,
+            CURLOPT_HEADER         => !empty($options['include_headers']),
         ]);
         if (isset($options['multipart'])) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, $options['multipart']);
+        } elseif (isset($options['json'])) {
+            $headers[] = 'Content-Type: application/json';
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($options['json'], JSON_UNESCAPED_UNICODE));
         } elseif (isset($options['form'])) {
             curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($options['form']));
         }
-        $body = (string) curl_exec($ch);
+        if ($headers) {
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+        }
+        $raw = (string) curl_exec($ch);
+        $headerSize = !empty($options['include_headers']) ? (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE) : 0;
         $result = [
             'status'       => (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE),
-            'body'         => $body,
+            'body'         => $headerSize ? substr($raw, $headerSize) : $raw,
             'content_type' => (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE),
             'location'     => (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL),
+            'headers'      => $headerSize ? substr($raw, 0, $headerSize) : '',
         ];
         curl_close($ch);
         return $result;
@@ -364,6 +374,84 @@ $tempFiles[] = $fresh->jarPath();
 $r = $fresh->get('/admin');
 T::assertStatus(302, $r, 'GET /admin sans session -> 302');
 T::assertContains('/admin/login', $r['location'], 'GET /admin sans session -> redirection vers le login');
+
+// ---------------------------------------------------------------------
+T::section('2b. API JSON console admin (CORS + Bearer)');
+// ---------------------------------------------------------------------
+
+$jsonAnon = new Http();
+$tempFiles[] = $jsonAnon->jarPath();
+$consoleOrigin = 'https://console-procope.vercel.app';
+
+$r = $jsonAnon->request('OPTIONS', '/api/admin/auth/login', [
+    'include_headers' => true,
+    'headers' => [
+        'Origin: ' . $consoleOrigin,
+        'Access-Control-Request-Method: POST',
+        'Access-Control-Request-Headers: Authorization, Content-Type',
+    ],
+]);
+T::assertStatus(204, $r, 'OPTIONS /api/admin/auth/login -> 204');
+T::assertContains('Access-Control-Allow-Origin: ' . $consoleOrigin, $r['headers'], 'OPTIONS CORS -> origine console autorisée');
+T::assertContains('Authorization', $r['headers'], 'OPTIONS CORS -> en-tête Authorization autorisé');
+
+$r = $jsonAnon->request('POST', '/api/admin/auth/login', [
+    'json' => ['email' => ADMIN_EMAIL, 'password' => 'mauvais-mot-de-passe'],
+    'headers' => ['Origin: ' . $consoleOrigin],
+]);
+T::assertStatus(401, $r, 'POST /api/admin/auth/login mauvais mot de passe -> 401');
+T::assertContains('Identifiants invalides', $r['body'], 'login JSON invalide -> message générique');
+
+$r = $jsonAnon->request('POST', '/api/admin/auth/login', [
+    'json' => ['email' => ADMIN_EMAIL, 'password' => ADMIN_PASSWORD],
+    'headers' => ['Origin: ' . $consoleOrigin],
+]);
+T::assertStatus(200, $r, 'POST /api/admin/auth/login -> 200');
+$loginJson = json_decode($r['body'], true);
+T::assertTrue(is_array($loginJson) && !empty($loginJson['token']) && ($loginJson['user']['email'] ?? '') === ADMIN_EMAIL,
+    'login JSON -> token + user');
+$adminToken = (string) ($loginJson['token'] ?? '');
+
+$r = $jsonAnon->get('/api/admin/auth/me');
+T::assertStatus(401, $r, 'GET /api/admin/auth/me sans token -> 401');
+
+$r = $jsonAnon->request('GET', '/api/admin/auth/me', [
+    'headers' => ['Authorization: Bearer ' . $adminToken, 'Origin: ' . $consoleOrigin],
+]);
+T::assertStatus(200, $r, 'GET /api/admin/auth/me avec Bearer -> 200');
+$meJson = json_decode($r['body'], true);
+T::assertTrue(($meJson['user']['email'] ?? '') === ADMIN_EMAIL, 'GET /api/admin/auth/me -> e-mail admin');
+
+$r = $jsonAnon->request('GET', '/api/admin/dashboard', [
+    'headers' => ['Authorization: Bearer ' . $adminToken],
+]);
+T::assertStatus(200, $r, 'GET /api/admin/dashboard avec Bearer -> 200');
+
+$r = $jsonAnon->request('GET', '/api/admin/users', [
+    'headers' => ['Authorization: Bearer invalid-token'],
+]);
+T::assertStatus(401, $r, 'GET /api/admin/users jeton invalide -> 401');
+
+$opLogin = $jsonAnon->request('POST', '/api/admin/auth/login', [
+    'json' => ['email' => OPERATOR_EMAIL, 'password' => OPERATOR_PASSWORD],
+]);
+$opJson = json_decode($opLogin['body'], true);
+$opToken = (string) ($opJson['token'] ?? '');
+T::assertStatus(200, $opLogin, 'login JSON operator -> 200');
+$r = $jsonAnon->request('GET', '/api/admin/users', [
+    'headers' => ['Authorization: Bearer ' . $opToken],
+]);
+T::assertStatus(403, $r, 'operator GET /api/admin/users -> 403');
+
+$r = $jsonAnon->request('POST', '/api/admin/auth/logout', [
+    'json' => [],
+    'headers' => ['Authorization: Bearer ' . $adminToken],
+]);
+T::assertStatus(200, $r, 'POST /api/admin/auth/logout -> 200');
+$r = $jsonAnon->request('GET', '/api/admin/auth/me', [
+    'headers' => ['Authorization: Bearer ' . $adminToken],
+]);
+T::assertStatus(401, $r, 'GET /api/admin/auth/me après logout -> 401');
 
 // ---------------------------------------------------------------------
 T::section('3. Rôles et permissions');

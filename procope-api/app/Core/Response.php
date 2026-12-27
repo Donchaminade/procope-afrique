@@ -20,6 +20,10 @@ final class Response
 
     public static function abort(int $status, string $message = ''): never
     {
+        $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        if (str_starts_with($path, '/api/')) {
+            self::json(['error' => $message ?: 'Accès refusé'], $status);
+        }
         http_response_code($status);
         header('Content-Type: text/html; charset=utf-8');
         echo '<!doctype html><meta charset="utf-8"><title>' . $status . '</title>'
