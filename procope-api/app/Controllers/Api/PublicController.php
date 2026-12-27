@@ -128,7 +128,7 @@ final class PublicController
         return $base . '/uploads/affiches/' . rawurlencode($formation['affiche_path']);
     }
 
-    /** POST /api/inscriptions — multipart (champs + preuve optionnelle). */
+    /** POST /api/inscriptions — multipart (champs + preuve de paiement obligatoire). */
     public function createInscription(Request $request): void
     {
         $ip = $request->ip();
@@ -197,6 +197,11 @@ final class PublicController
             $source = 'Autre';
         }
 
+        $proofFile = $request->file('payment_proof');
+        if (!$proofFile) {
+            $errors['payment_proof'] = 'La preuve de dépôt ou de paiement est obligatoire. Effectuez le dépôt avant de remplir le formulaire, puis joignez le reçu ou la capture (JPEG, PNG ou PDF, 5 Mo max).';
+        }
+
         if ($errors) {
             Response::json(['error' => 'Certains champs sont invalides.', 'fields' => $errors], 422);
         }
@@ -208,14 +213,11 @@ final class PublicController
             ], 409);
         }
 
-        // --- Preuve de paiement (optionnelle au dépôt) ---
-        $proof = null;
-        if ($file = $request->file('payment_proof')) {
-            try {
-                $proof = Uploader::storeProof($file);
-            } catch (\RuntimeException $e) {
-                Response::json(['error' => $e->getMessage(), 'fields' => ['payment_proof' => $e->getMessage()]], 422);
-            }
+        // --- Preuve de paiement (obligatoire, JPEG/PNG/PDF, 5 Mo max) ---
+        try {
+            $proof = Uploader::storeProof($proofFile);
+        } catch (\RuntimeException $e) {
+            Response::json(['error' => $e->getMessage(), 'fields' => ['payment_proof' => $e->getMessage()]], 422);
         }
 
         Security::recordHit($ip, 'inscription');
@@ -240,25 +242,23 @@ final class PublicController
             'payment_method'      => $paymentMethod,
             'payment_type'        => $paymentType,
             'amount_declared'     => $amountDeclared,
-            'payment_proof_path'  => $proof['path'] ?? null,
-            'payment_proof_mime'  => $proof['mime'] ?? null,
-            'payment_proof_name'  => $proof['original'] ?? null,
+            'payment_proof_path'  => $proof['path'],
+            'payment_proof_mime'  => $proof['mime'],
+            'payment_proof_name'  => $proof['original'],
             'acquisition_source'  => $source ?: null,
             'acquisition_other'   => mb_substr($request->input('acquisition_other', '') ?? '', 0, 190) ?: null,
             'consent_image'       => 1,
-            'statut'              => $proof ? 'preuve_recue' : 'preinscrit',
+            'statut'              => 'preuve_recue',
             'ip'                  => $ip,
             'user_agent'          => $request->userAgent(),
         ]);
 
-        $this->sendMails($id, $formation, $fullName, $email, $phone, (bool) $proof, $paymentType, $amountDeclared);
+        $this->sendMails($id, $formation, $fullName, $email, $phone, true, $paymentType, $amountDeclared);
 
         Response::json([
             'ok'        => true,
             'reference' => $uuid,
-            'message'   => $proof
-                ? 'Inscription enregistrée avec votre preuve de paiement. Vous recevrez une confirmation après vérification.'
-                : 'Préinscription enregistrée. Envoyez votre preuve de paiement pour confirmer votre place.',
+            'message'   => 'Inscription enregistrée avec votre preuve de paiement. Vous recevrez une confirmation après vérification.',
         ], 201);
     }
 

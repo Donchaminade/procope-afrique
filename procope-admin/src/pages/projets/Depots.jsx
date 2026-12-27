@@ -6,6 +6,7 @@ import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { PROJECT_BADGES, PROJECT_STATUT_LABELS } from '../../constants.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
 import { downloadBlob, formatDatetime, initials } from '../../utils.js';
 
 export default function Depots() {
@@ -53,7 +54,7 @@ export default function Depots() {
                   <div className="data-card-meta">
                     <CardMeta label="Origine">{row.call_title || 'Candidature spontanée'}</CardMeta>
                     {row.project_name ? <CardMeta label="Projet">{row.project_name}</CardMeta> : null}
-                    <CardMeta label="Téléphone">{row.phone || '—'}</CardMeta>
+                    <CardMeta label="Téléphone"><WhatsAppPhone phone={row.phone} /></CardMeta>
                     <CardMeta label="PDF">{row.file_path ? 'Oui' : '—'}</CardMeta>
                     <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
                   </div>
@@ -72,7 +73,7 @@ export default function Depots() {
                       <td className="text-slate-400">{row.id}</td>
                       <td><Link className="flex items-center gap-3" to={`/projets/depots/${row.id}`}><span className="avatar bg-gradient-to-br from-brand-navy2 to-brand-blue">{initials(row.full_name)}</span><span><span className="block font-semibold text-brand-navy">{row.full_name}</span><span className="block truncate text-xs text-slate-400">{row.email}</span></span></Link></td>
                       <td>{row.call_title || 'Candidature spontanée'}{row.project_name ? <span className="block truncate text-xs text-slate-400">{row.project_name}</span> : null}</td>
-                      <td>{row.phone || '—'}</td>
+                      <td><WhatsAppPhone phone={row.phone} /></td>
                       <td>{row.file_path ? 'Oui' : '—'}</td>
                       <td><span className={`badge ${PROJECT_BADGES[row.statut]}`}>{PROJECT_STATUT_LABELS[row.statut]}</span></td>
                       <td className="whitespace-nowrap text-slate-500">{formatDatetime(row.created_at)}</td>

@@ -57,8 +57,30 @@ export function daysUntil(value) {
   return Math.ceil((ts - Date.now()) / 86400000);
 }
 
-export function phoneDigits(value) {
-  return String(value || '').replace(/[^\d+]/g, '');
+/**
+ * Normalise un numéro saisi et construit l'URL WhatsApp (wa.me).
+ * Retourne null si le numéro est vide ou trop court pour être composé.
+ */
+export function buildWhatsAppUrl(phone) {
+  const raw = String(phone || '').trim();
+  if (!raw) return null;
+
+  let digits = raw.replace(/\D/g, '');
+  if (!digits) return null;
+
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+
+  if (digits.length === 8) {
+    digits = `228${digits}`;
+  }
+
+  if (digits.length < 8 || digits.length > 15) {
+    return null;
+  }
+
+  return `https://wa.me/${digits}`;
 }
 
 export function confirmAction(message) {

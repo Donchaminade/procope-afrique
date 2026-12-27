@@ -7,6 +7,7 @@ import Icon from '../../components/Icon.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { PROJECT_BADGES, PROJECT_STATUT_LABELS, STAGE_LABELS } from '../../constants.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
 import { confirmAction, downloadBlob, formatDatetime } from '../../utils.js';
 
 export default function ArchiveProjetShow() {
@@ -65,7 +66,7 @@ export default function ArchiveProjetShow() {
                     <span className={`badge ${PROJECT_BADGES[row.statut]}`}>{PROJECT_STATUT_LABELS[row.statut]}</span>
                   </div>
                   <div className="data-card-meta">
-                    <CardMeta label="Téléphone">{row.phone || '—'}</CardMeta>
+                    <CardMeta label="Téléphone"><WhatsAppPhone phone={row.phone} /></CardMeta>
                     <CardMeta label="E-mail">{row.email}</CardMeta>
                     <CardMeta label="PDF">{row.file_path ? 'Oui' : '—'}</CardMeta>
                     <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
@@ -83,7 +84,7 @@ export default function ArchiveProjetShow() {
                   {applications.map((row) => (
                     <tr key={row.id}>
                       <td className="font-semibold text-brand-navy">{row.full_name}</td>
-                      <td>{row.phone || '—'}</td>
+                      <td><WhatsAppPhone phone={row.phone} /></td>
                       <td>{row.email}</td>
                       <td>{row.file_path ? 'Oui' : '—'}</td>
                       <td><span className={`badge ${PROJECT_BADGES[row.statut]}`}>{PROJECT_STATUT_LABELS[row.statut]}</span></td>

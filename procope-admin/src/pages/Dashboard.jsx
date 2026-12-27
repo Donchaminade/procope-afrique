@@ -7,6 +7,7 @@ import { BarsChart, DonutChart } from '../components/Charts.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import { CardActions, CardMeta, DataCard, MobileList } from '../components/ResponsiveList.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_COLORS, INSCRIPTION_STATUT_LABELS } from '../constants.js';
+import WhatsAppPhone from '../components/WhatsAppPhone.jsx';
 import { formatDatetime, formatPrice, initials } from '../utils.js';
 
 export default function Dashboard() {
@@ -215,7 +216,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="data-card-meta">
-                    <CardMeta label="Téléphone">{row.phone}</CardMeta>
+                    <CardMeta label="Téléphone"><WhatsAppPhone phone={row.phone} /></CardMeta>
                     <CardMeta label="Formation">{row.formation_titre}</CardMeta>
                     <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
                   </div>
@@ -237,7 +238,7 @@ export default function Dashboard() {
                           <span className="font-semibold text-brand-navy">{row.full_name}</span>
                         </div>
                       </td>
-                      <td>{row.phone}</td>
+                      <td><WhatsAppPhone phone={row.phone} /></td>
                       <td>{row.formation_titre}</td>
                       <td><span className={`badge ${INSCRIPTION_BADGES[row.statut] || 'bg-slate-100 text-slate-600 ring-slate-300'}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span></td>
                       <td className="whitespace-nowrap text-slate-500">{formatDatetime(row.created_at)}</td>

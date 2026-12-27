@@ -4,7 +4,8 @@ import { apiGet, apiPost } from '../../api/index.js';
 import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import { MESSAGE_BADGES, MESSAGE_STATUT_LABELS } from '../../constants.js';
-import { confirmAction, formatDatetime, initials, phoneDigits } from '../../utils.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
+import { confirmAction, formatDatetime, initials } from '../../utils.js';
 
 export default function MessageShow() {
   const { id } = useParams();
@@ -65,7 +66,7 @@ export default function MessageShow() {
             <h2 className="card-title">Coordonnées</h2>
             <div className="space-y-4 text-sm">
               <div><div className="text-xs font-semibold uppercase text-slate-400">E-mail</div>{message.email ? <a className="mt-1 inline-flex items-center gap-1.5 font-medium text-brand-blue" href={`mailto:${message.email}`}>{message.email}</a> : <div className="mt-1 text-slate-400">Non renseigné</div>}</div>
-              <div><div className="text-xs font-semibold uppercase text-slate-400">Téléphone</div>{message.phone ? <a className="mt-1 font-medium text-brand-blue" href={`tel:${phoneDigits(message.phone)}`}>{message.phone}</a> : <div className="mt-1 text-slate-400">Non renseigné</div>}</div>
+              <div><div className="text-xs font-semibold uppercase text-slate-400">Téléphone</div><div className="mt-1"><WhatsAppPhone phone={message.phone} empty="Non renseigné" /></div></div>
             </div>
           </div>
           <div className="card space-y-3">

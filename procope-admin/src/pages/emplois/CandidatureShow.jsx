@@ -4,7 +4,8 @@ import { apiDownload, apiGet, apiPost } from '../../api/index.js';
 import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import { JOB_BADGES, JOB_STATUT_LABELS } from '../../constants.js';
-import { confirmAction, formatDatetime, initials, phoneDigits } from '../../utils.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
+import { confirmAction, formatDatetime, initials } from '../../utils.js';
 
 export default function CandidatureShow() {
   const { id } = useParams();
@@ -54,7 +55,7 @@ export default function CandidatureShow() {
             <h2 className="card-title"><span className="card-title-icon"><Icon name="identification" /></span>Informations du candidat</h2>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">E-mail</dt><dd className="mt-1"><a className="font-medium text-brand-blue" href={`mailto:${application.email}`}>{application.email}</a></dd></div>
-              <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Téléphone</dt><dd className="mt-1">{application.phone ? <a className="font-medium text-brand-blue" href={`tel:${phoneDigits(application.phone)}`}>{application.phone}</a> : 'Non renseigné'}</dd></div>
+              <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Téléphone</dt><dd className="mt-1"><WhatsAppPhone phone={application.phone} empty="Non renseigné" /></dd></div>
               <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Offre liée</dt><dd className="mt-1">{application.offer_title}</dd></div>
               <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Déposée le</dt><dd className="mt-1">{formatDatetime(application.created_at)}</dd></div>
               <div><dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Adresse IP</dt><dd className="mt-1">{application.ip || '—'}</dd></div>

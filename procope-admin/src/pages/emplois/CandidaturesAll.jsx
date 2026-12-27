@@ -6,6 +6,7 @@ import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { JOB_BADGES, JOB_STATUT_LABELS } from '../../constants.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
 import { downloadBlob, formatDatetime, initials } from '../../utils.js';
 
 export default function CandidaturesAll() {
@@ -55,7 +56,7 @@ export default function CandidaturesAll() {
                   </div>
                   <div className="data-card-meta">
                     <CardMeta label="Offre">{row.offer_title}</CardMeta>
-                    <CardMeta label="Téléphone">{row.phone || '—'}</CardMeta>
+                    <CardMeta label="Téléphone"><WhatsAppPhone phone={row.phone} /></CardMeta>
                     <CardMeta label="CV">{row.cv_path ? 'Oui' : '—'}</CardMeta>
                     <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
                   </div>
@@ -74,7 +75,7 @@ export default function CandidaturesAll() {
                       <td className="text-slate-400">{row.id}</td>
                       <td><Link className="flex items-center gap-3" to={`/emplois/candidatures/${row.id}`}><span className="avatar bg-gradient-to-br from-brand-navy2 to-brand-blue">{initials(row.full_name)}</span><span><span className="block font-semibold text-brand-navy">{row.full_name}</span><span className="block truncate text-xs text-slate-400">{row.email}</span></span></Link></td>
                       <td className="max-w-[220px]"><span className="block truncate text-slate-600">{row.offer_title}</span></td>
-                      <td>{row.phone || '—'}</td>
+                      <td><WhatsAppPhone phone={row.phone} /></td>
                       <td>{row.cv_path ? 'Oui' : '—'}</td>
                       <td><span className={`badge ${JOB_BADGES[row.statut]}`}>{JOB_STATUT_LABELS[row.statut]}</span></td>
                       <td className="whitespace-nowrap text-slate-500">{formatDatetime(row.created_at)}</td>

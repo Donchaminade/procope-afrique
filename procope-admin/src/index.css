@@ -103,6 +103,9 @@
     .input-icon-wrap > .input {
         @apply pl-11;
     }
+    .phone-whatsapp {
+        @apply inline-flex items-center gap-1.5 font-medium text-brand-navy underline-offset-2 transition hover:text-brand-blue hover:underline;
+    }
     .checkbox {
         @apply h-5 w-5 rounded border-slate-300 text-brand-orange focus:ring-brand-orange md:h-4 md:w-4;
     }

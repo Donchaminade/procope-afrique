@@ -4,6 +4,7 @@ import { apiDownload, apiGet, apiPost } from '../../api/index.js';
 import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_STATUT_LABELS } from '../../constants.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
 import { formatDatetime, formatPrice, initials } from '../../utils.js';
 
 function InfoRow({ label, children }) {
@@ -79,7 +80,7 @@ export default function InscriptionShow() {
             <InfoRow label="Référence"><span className="break-all rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs">{inscription.uuid}</span></InfoRow>
             <InfoRow label="Formation"><span className="font-semibold text-brand-navy">{inscription.formation_titre}</span></InfoRow>
             <InfoRow label="Sexe">{inscription.gender === 'M' ? 'Masculin' : inscription.gender === 'F' ? 'Féminin' : '—'}</InfoRow>
-            <InfoRow label="Téléphone (WhatsApp)"><span className="inline-flex items-center gap-1.5"><Icon name="phone" className="h-4 w-4 text-slate-400" />{inscription.phone}</span></InfoRow>
+            <InfoRow label="Téléphone (WhatsApp)"><WhatsAppPhone phone={inscription.phone} showIcon /></InfoRow>
             <InfoRow label="E-mail">{inscription.email ? <span className="inline-flex items-center gap-1.5"><Icon name="envelope" className="h-4 w-4 text-slate-400" />{inscription.email}</span> : '—'}</InfoRow>
             <InfoRow label="Ville / Quartier">{inscription.city || '—'}</InfoRow>
             <InfoRow label="Situation professionnelle">{inscription.professional_status || '—'}</InfoRow>

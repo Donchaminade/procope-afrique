@@ -7,6 +7,7 @@ import Icon from '../../components/Icon.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { JOB_BADGES, JOB_STATUT_LABELS } from '../../constants.js';
+import WhatsAppPhone from '../../components/WhatsAppPhone.jsx';
 import { confirmAction, downloadBlob, formatDatetime } from '../../utils.js';
 
 export default function ArchiveEmploiShow() {
@@ -69,7 +70,7 @@ export default function ArchiveEmploiShow() {
                     <span className={`badge ${JOB_BADGES[row.statut]}`}>{JOB_STATUT_LABELS[row.statut]}</span>
                   </div>
                   <div className="data-card-meta">
-                    <CardMeta label="Téléphone">{row.phone || '—'}</CardMeta>
+                    <CardMeta label="Téléphone"><WhatsAppPhone phone={row.phone} /></CardMeta>
                     <CardMeta label="E-mail">{row.email}</CardMeta>
                     <CardMeta label="CV">{row.cv_path ? 'Oui' : '—'}</CardMeta>
                     <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
@@ -87,7 +88,7 @@ export default function ArchiveEmploiShow() {
                   {applications.map((row) => (
                     <tr key={row.id}>
                       <td className="font-semibold text-brand-navy">{row.full_name}</td>
-                      <td>{row.phone || '—'}</td>
+                      <td><WhatsAppPhone phone={row.phone} /></td>
                       <td>{row.email}</td>
                       <td>{row.cv_path ? 'Oui' : '—'}</td>
                       <td><span className={`badge ${JOB_BADGES[row.statut]}`}>{JOB_STATUT_LABELS[row.statut]}</span></td>
