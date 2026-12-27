@@ -34,7 +34,7 @@ npm run preview
 
 | Variable | Défaut | Rôle |
 |----------|--------|------|
-| `VITE_API_BASE_URL` | `https://api.procopeafrique.org` | URL de l’API PHP, sans slash final. Surchargeable pour un sous-domaine de test (`https://api.grosbit.com`, etc.). |
+| `VITE_API_BASE_URL` | `https://procope.grosbit.com` | URL de l’API PHP, sans slash final. |
 
 Sur Vercel : Project Settings → Environment Variables → `VITE_API_BASE_URL`.
 
@@ -42,12 +42,12 @@ Le fichier `vercel.json` réécrit toutes les routes vers `/index.html` (SPA).
 
 ## Authentification
 
-- `POST /api/admin/login` avec `{ email, password }` → `{ token, user }`
+- `POST /api/admin/auth/login` avec `{ email, password }` → `{ token, user }`
 - Les appels suivants envoient `Authorization: Bearer <token>`
-- `POST /api/admin/logout`
-- `GET /api/admin/me`
+- `POST /api/admin/auth/logout`
+- `GET /api/admin/auth/me`
 
-Tant que les endpoints JSON `/api/admin/*` ne sont pas déployés, l’écran de connexion propose **Mode aperçu local**. Ce mode sert des données d’exemple cohérentes pour les 37 vues. Dès qu’un serveur compatible répond, les vrais appels HTTP JSON sont utilisés. En cas de 404 / CORS / API injoignable, le client bascule aussi vers l’aperçu local.
+L’accès à la console exige une authentification réelle contre l’API. En cas d’erreur, un message sobre s’affiche ; aucune donnée d’exemple n’est chargée.
 
 ## Contrat JSON `/api/admin/*`
 

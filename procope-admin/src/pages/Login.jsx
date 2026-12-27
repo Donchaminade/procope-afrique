@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import Icon from '../components/Icon.jsx';
 
 export default function Login() {
-  const { user, login, enterPreview } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,19 +23,6 @@ export default function Login() {
       navigate('/');
     } catch (err) {
       setError(err.message || 'Identifiants invalides.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function onPreview() {
-    setError('');
-    setLoading(true);
-    try {
-      await enterPreview();
-      navigate('/');
-    } catch (err) {
-      setError(err.message || 'Impossible d’ouvrir l’aperçu local.');
     } finally {
       setLoading(false);
     }
@@ -71,7 +58,7 @@ export default function Login() {
                 <label className="label" htmlFor="login-email">Adresse e-mail ou identifiant</label>
                 <div className="input-icon-wrap">
                   <Icon name="envelope" />
-                  <input className="input" id="login-email" type="text" name="email" placeholder="vous@procope.org" required autoFocus autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input className="input" id="login-email" type="text" name="email" placeholder="vous@procopeafrique.org" required autoFocus autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
               </div>
               <div>
@@ -100,13 +87,6 @@ export default function Login() {
                 )}
               </button>
             </form>
-
-            <button type="button" onClick={onPreview} disabled={loading} className="btn-ghost mt-4 w-full">
-              Mode aperçu local
-            </button>
-            <p className="mt-3 text-center text-xs text-slate-400">
-              Permet de parcourir toutes les vues avec des données d&apos;exemple si l&apos;API JSON n&apos;est pas encore disponible.
-            </p>
           </div>
           <p className="mt-6 text-center text-xs text-slate-400">
             &copy; {new Date().getFullYear()} PROCOPE Afrique — Incubateur d&apos;entreprises, Lomé (Togo)
