@@ -3,39 +3,48 @@
   "routes": [
     {
       "src": "^/procope-admin(?:/.*)?$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/procope-api(?:/.*)?$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/AGENTS\\.md$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/README\\.md$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/LICENSE\\.txt$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/\\.vscode(?:/.*)?$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/PHOTOS-PROCOPE(?:/.*)?$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/imgremp(?:/.*)?$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/scripts(?:/.*)?$",
-      "status": 404
+      "status": 404,
+      "dest": "/__introuvable__"
     },
     {
       "src": "^/feature\\.html$",
