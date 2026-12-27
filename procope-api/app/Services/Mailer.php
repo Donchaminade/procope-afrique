@@ -114,6 +114,9 @@ final class Mailer
             'offre_rappel'    => 'Postuler maintenant',
             'offre_prolongee' => "Voir l'offre et postuler",
             'projet_publie'   => 'Voir le projet',
+            'confirmation'    => (string) ($data['cta_label'] ?? 'Suivre mon inscription'),
+            'payment'         => (string) ($data['cta_label'] ?? 'Suivre mon inscription'),
+            'status'          => (string) ($data['cta_label'] ?? 'Suivre mon inscription'),
         ];
         if (isset($ctaLabels[$name])) {
             $before = '';
@@ -124,12 +127,17 @@ final class Mailer
                     . ' width="536" style="width:100%;max-width:536px;height:auto;border-radius:8px;display:block;"></p>';
             }
             $after = '';
-            if (!empty($data['cta_url'])) {
+            $ctaUrl = (string) ($data['cta_url'] ?? $data['tracking_url'] ?? '');
+            if ($ctaUrl !== '') {
+                $gold = in_array($name, ['annonce', 'offre', 'offre_rappel', 'offre_prolongee', 'projet_publie'], true)
+                    || (($data['cta_label'] ?? '') === 'Compléter mon paiement');
+                $bg = $gold ? '#f5a623' : '#062a4d';
+                $fg = $gold ? '#062a4d' : '#ffffff';
                 $after = '<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto;">'
-                    . '<tr><td align="center" style="border-radius:10px;background:#f5a623;">'
-                    . '<a href="' . e((string) $data['cta_url']) . '" style="display:inline-block;padding:16px 44px;'
-                    . 'font-size:18px;font-weight:bold;color:#062a4d;text-decoration:none;border-radius:10px;">'
-                    . $ctaLabels[$name] . '</a></td></tr></table>';
+                    . '<tr><td align="center" style="border-radius:10px;background:' . $bg . ';">'
+                    . '<a href="' . e($ctaUrl) . '" style="display:inline-block;padding:16px 44px;'
+                    . 'font-size:18px;font-weight:bold;color:' . $fg . ';text-decoration:none;border-radius:10px;">'
+                    . e($ctaLabels[$name]) . '</a></td></tr></table>';
             }
             $html = $before . $html . $after;
         }
@@ -209,6 +217,8 @@ final class Mailer
                     ? $fmt((float) $data['amount_declared']) : '—',
                 'reste'           => isset($data['amount_declared'], $formation['prix']) && $data['amount_declared'] !== null
                     ? $fmt(max(0.0, (float) $formation['prix'] - (float) $data['amount_declared'])) : '—',
+                'reference'       => (string) ($data['reference'] ?? ''),
+                'tracking_url'    => (string) ($data['tracking_url'] ?? ''),
             ],
             'alert' => $common + [
                 'inscription_id' => (string) (int) ($data['inscription_id'] ?? 0),
@@ -218,14 +228,16 @@ final class Mailer
                 'preuve'         => !empty($data['has_proof']) ? 'Oui — à vérifier' : 'Non (préinscription)',
             ],
             'status' => $common + [
-                'full_name' => (string) ($data['inscription']['full_name'] ?? ''),
-                'statut'    => ($data['statut'] ?? '') === 'valide' ? 'Validée' : 'Refusée',
+                'full_name'    => (string) ($data['inscription']['full_name'] ?? ''),
+                'statut'       => ($data['statut'] ?? '') === 'valide' ? 'Validée' : 'Refusée',
+                'tracking_url' => (string) ($data['tracking_url'] ?? ''),
             ],
             'payment' => $common + [
                 'full_name'    => (string) ($data['inscription']['full_name'] ?? ''),
                 'statut'       => ($data['statut'] ?? '') === 'valide' ? 'inscription validée' : 'paiement partiel',
                 'montant_recu' => isset($data['amount_received']) ? $fmt((float) $data['amount_received']) : '—',
                 'reste'        => isset($data['reste']) ? $fmt((float) $data['reste']) : '—',
+                'tracking_url' => (string) ($data['tracking_url'] ?? ''),
             ],
             'contact' => [
                 'contact_id' => (string) (int) ($data['contact_id'] ?? 0),

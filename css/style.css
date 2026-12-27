@@ -2754,3 +2754,147 @@ button:focus-visible,
 .news-card img {
     aspect-ratio: 3 / 2;
 }
+
+/* Identité paiement / tarifs PROCOPE */
+.pc-navy { color: #062a4d; }
+.pc-track-card,
+.pc-price-card {
+    background: #fff;
+    border: 1px solid #e6ebf0;
+    border-radius: 12px;
+}
+.pc-pay-account {
+    background: #f7f9fb;
+    border-left: 4px solid #062a4d;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+}
+.pc-pay-number {
+    font-weight: 700;
+    color: #062a4d;
+    letter-spacing: 0.02em;
+}
+.pc-track-stat,
+.pc-track-reste {
+    background: #f7f9fb;
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+}
+.pc-track-stat span,
+.pc-track-reste span {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+.pc-track-reste strong {
+    color: #062a4d;
+    font-size: 1.35rem;
+}
+.pc-track-history {
+    border: 1px solid #e6ebf0;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+}
+.pc-price-card {
+    position: relative;
+    height: 100%;
+    padding: 1.75rem 1.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+}
+.pc-price-card-featured {
+    border: 2px solid #062a4d;
+    box-shadow: 0 8px 24px rgba(6, 42, 77, 0.08);
+}
+.pc-price-badge {
+    position: absolute;
+    top: 0.9rem;
+    right: 0.9rem;
+    background: #f5a623;
+    color: #062a4d;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+}
+.pc-price-card h3 {
+    color: #062a4d;
+    font-size: 1.25rem;
+    margin-bottom: 0.35rem;
+    padding-right: 5rem;
+}
+.pc-price-sub,
+.pc-price-period {
+    color: #64748b;
+    margin-bottom: 0.75rem;
+}
+.pc-price-amount {
+    margin: 0.5rem 0 0.15rem;
+    color: #062a4d;
+}
+.pc-price-amount span {
+    font-size: 2.15rem;
+    font-weight: 800;
+    line-height: 1;
+}
+.pc-price-features {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 1.25rem;
+    flex: 1;
+}
+.pc-price-features li {
+    display: flex;
+    gap: 0.6rem;
+    margin-bottom: 0.55rem;
+    color: #334155;
+}
+.pc-price-features i {
+    color: #062a4d;
+    margin-top: 0.2rem;
+}
+.pc-price-cta {
+    background: #062a4d;
+    color: #fff;
+    border: 0;
+    padding: 0.85rem 1rem;
+    font-weight: 700;
+}
+.pc-price-card-featured .pc-price-cta {
+    background: #f5a623;
+    color: #062a4d;
+}
+.pc-price-cta:hover {
+    color: #fff;
+    background: #0a3a68;
+}
+.pc-price-card-featured .pc-price-cta:hover {
+    color: #062a4d;
+    background: #e09612;
+}
+
+html[data-theme="dark"] .pc-navy,
+html[data-theme="dark"] .pc-pay-number,
+html[data-theme="dark"] .pc-price-card h3,
+html[data-theme="dark"] .pc-price-amount,
+html[data-theme="dark"] .pc-track-reste strong {
+    color: #e6edf7;
+}
+html[data-theme="dark"] .pc-track-card,
+html[data-theme="dark"] .pc-price-card,
+html[data-theme="dark"] .pc-track-history {
+    background: #142744;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme="dark"] .pc-pay-account,
+html[data-theme="dark"] .pc-track-stat,
+html[data-theme="dark"] .pc-track-reste {
+    background: #0e1d33;
+}
+html[data-theme="dark"] .pc-price-features li {
+    color: #d5deea;
+}

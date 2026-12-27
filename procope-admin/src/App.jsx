@@ -9,6 +9,9 @@ import FormationsIndex from './pages/formations/Index.jsx';
 import FormationForm from './pages/formations/Form.jsx';
 import InscriptionsIndex from './pages/inscriptions/Index.jsx';
 import InscriptionShow from './pages/inscriptions/Show.jsx';
+import PaiementsIndex from './pages/paiements/Index.jsx';
+import PricingIndex from './pages/pricing/Index.jsx';
+import PricingForm from './pages/pricing/Form.jsx';
 import GaleriesIndex from './pages/galeries/Index.jsx';
 import GalerieForm from './pages/galeries/Form.jsx';
 import EmploisIndex from './pages/emplois/Index.jsx';
@@ -61,6 +64,7 @@ export default function App() {
               <Route path="/archives/:id" element={<ArchiveShow />} />
               <Route path="/inscriptions" element={<InscriptionsIndex />} />
               <Route path="/inscriptions/:id" element={<InscriptionShow />} />
+              <Route path="/paiements" element={<PaiementsIndex />} />
               <Route path="/messages" element={<MessagesIndex />} />
               <Route path="/messages/:id" element={<MessageShow />} />
               <Route path="/temoignages" element={<TemoignagesIndex />} />
@@ -87,6 +91,9 @@ export default function App() {
                 <Route path="/automations" element={<AutomationsIndex />} />
                 <Route path="/automations/templates/:name/edit" element={<TemplateEdit />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/pricing" element={<PricingIndex />} />
+                <Route path="/pricing/create" element={<PricingForm />} />
+                <Route path="/pricing/:id/edit" element={<PricingForm />} />
               </Route>
               <Route element={<RequireAuth minimum="super_admin" />}>
                 <Route path="/users" element={<UsersIndex />} />

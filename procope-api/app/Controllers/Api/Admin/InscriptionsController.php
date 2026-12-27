@@ -6,10 +6,14 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Models\Formation;
 use App\Models\Inscription;
+use App\Models\InscriptionPaymentProof;
 use App\Models\MailLog;
 use App\Services\Audit;
 use App\Services\Auth;
+use App\Services\InscriptionTracker;
 use App\Services\Mailer;
+use App\Services\PaymentSettings;
+use App\Services\Uploader;
 use App\Support\JsonAdmin;
 
 final class InscriptionsController
@@ -25,9 +29,14 @@ final class InscriptionsController
     {
         $inscription = Inscription::find((int) $request->params['id'])
             ?: JsonAdmin::fail('Inscription introuvable.', 404);
+        $prix = (float) $inscription['formation_prix'];
+        $paid = (float) ($inscription['amount_received'] ?? 0);
         Response::json([
             'inscription' => $inscription,
             'mails'       => MailLog::forInscription((int) $inscription['id']),
+            'payments'    => InscriptionTracker::adminProofs($inscription),
+            'reste'       => max(0.0, $prix - $paid),
+            'tracking_url'=> PaymentSettings::trackingUrl((string) $inscription['uuid']),
         ]);
     }
 
@@ -50,10 +59,12 @@ final class InscriptionsController
         if (in_array($statut, ['valide', 'refuse'], true) && $inscription['email'] && $mailAllowed) {
             $formation = Formation::find((int) $inscription['formation_id']);
             $mailData = [
-                'inscription' => $inscription,
-                'formation'   => $formation,
-                'statut'      => $statut,
-                'slots'       => $formation ? Formation::slots((int) $formation['id']) : [],
+                'inscription'  => $inscription,
+                'formation'    => $formation,
+                'statut'       => $statut,
+                'slots'        => $formation ? Formation::slots((int) $formation['id']) : [],
+                'tracking_url' => PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'    => $statut === 'valide' ? 'Suivre mon inscription' : 'Suivre mon inscription',
             ];
             $html = Mailer::template('status', $mailData);
             $subject = Mailer::subjectFor('status', $mailData, $statut === 'valide'
@@ -92,6 +103,8 @@ final class InscriptionsController
                 'amount_received' => $amountReceived,
                 'reste'           => max(0.0, $prix - $amountReceived),
                 'slots'           => $formation ? Formation::slots((int) $formation['id']) : [],
+                'tracking_url'    => PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'       => $statut === 'valide' ? 'Suivre mon inscription' : 'Compléter mon paiement',
             ];
             $html = Mailer::template('payment', $mailData);
             $subject = Mailer::subjectFor('payment', $mailData, $statut === 'valide'
@@ -132,6 +145,10 @@ final class InscriptionsController
                 'has_proof'       => (bool) $inscription['payment_proof_path'],
                 'payment_type'    => $inscription['payment_type'] ?? 'total',
                 'amount_declared' => $inscription['amount_declared'] !== null ? (float) $inscription['amount_declared'] : null,
+                'reference'       => (string) $inscription['uuid'],
+                'tracking_url'    => PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'       => (($inscription['payment_type'] ?? 'total') === 'partiel')
+                    ? 'Compléter mon paiement' : 'Suivre mon inscription',
             ];
             $html = Mailer::template('confirmation', $mailData);
             $subject = Mailer::subjectFor('confirmation', $mailData,
@@ -149,6 +166,8 @@ final class InscriptionsController
                 'amount_received' => $received,
                 'reste'           => max(0.0, $prix - $received),
                 'slots'           => $slots,
+                'tracking_url'    => PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'       => 'Compléter mon paiement',
             ];
             $html = Mailer::template('payment', $mailData);
             $subject = Mailer::subjectFor('payment', $mailData,
@@ -165,6 +184,135 @@ final class InscriptionsController
             JsonAdmin::fail("Échec de l'envoi : " . $error, 502);
         }
         Response::json(['message' => $label . ' à ' . $inscription['email'] . '.']);
+    }
+
+    public function complementaryProof(Request $request): void
+    {
+        $inscription = Inscription::find((int) $request->params['id'])
+            ?: JsonAdmin::fail('Inscription introuvable.', 404);
+        $proof = InscriptionPaymentProof::find((int) $request->params['proof'])
+            ?: JsonAdmin::fail('Preuve introuvable.', 404);
+        if ((int) $proof['inscription_id'] !== (int) $inscription['id']) {
+            JsonAdmin::fail('Preuve introuvable.', 404);
+        }
+        $path = Uploader::proofFullPath((string) $proof['proof_path']);
+        if (!is_file($path)) {
+            JsonAdmin::fail('Fichier de preuve introuvable sur le serveur.', 404);
+        }
+        header('Content-Type: ' . ($proof['proof_mime'] ?: 'application/octet-stream'));
+        header('Content-Length: ' . (string) filesize($path));
+        header('Content-Disposition: inline; filename="preuve-complement-' . (int) $proof['id']
+            . '.' . pathinfo($path, PATHINFO_EXTENSION) . '"');
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+        readfile($path);
+        exit;
+    }
+
+    public function validateComplement(Request $request): void
+    {
+        $id = (int) $request->params['id'];
+        $inscription = Inscription::find($id) ?: JsonAdmin::fail('Inscription introuvable.', 404);
+        $proof = InscriptionPaymentProof::find((int) $request->params['proof'])
+            ?: JsonAdmin::fail('Preuve introuvable.', 404);
+        if ((int) $proof['inscription_id'] !== $id) {
+            JsonAdmin::fail('Preuve introuvable.', 404);
+        }
+        if (($proof['status'] ?? '') !== 'en_attente') {
+            JsonAdmin::fail('Cette preuve a déjà été traitée.', 422);
+        }
+
+        $prix = (float) $inscription['formation_prix'];
+        $raw = str_replace([' ', ','], ['', '.'], $request->input('amount_validated', '') ?? '');
+        $tranche = is_numeric($raw) ? round((float) $raw, 2) : (float) $proof['amount_declared'];
+        if ($tranche <= 0) {
+            JsonAdmin::fail('Montant validé invalide.', 422);
+        }
+
+        $already = (float) ($inscription['amount_received'] ?? 0);
+        $total = round($already + $tranche, 2);
+        $statut = $total >= $prix ? 'valide' : 'paiement_partiel';
+        InscriptionPaymentProof::markValidated((int) $proof['id'], $tranche, (int) Auth::user()['id']);
+        Inscription::recordPayment($id, $total, $statut, (int) Auth::user()['id']);
+        Audit::log('inscription.validate_complement', 'inscription', $id, [
+            'proof_id'         => (int) $proof['id'],
+            'amount_validated' => $tranche,
+            'amount_received'  => $total,
+            'to'               => $statut,
+        ]);
+
+        $mailAllowed = Mailer::autoEnabled($statut === 'valide' ? 'paiement_confirme' : 'paiement_partiel');
+        if ($inscription['email'] && $mailAllowed) {
+            $formation = Formation::find((int) $inscription['formation_id']);
+            $mailData = [
+                'inscription'     => $inscription,
+                'formation'       => $formation,
+                'statut'          => $statut,
+                'amount_received' => $total,
+                'reste'           => max(0.0, $prix - $total),
+                'slots'           => $formation ? Formation::slots((int) $formation['id']) : [],
+                'tracking_url'    => PaymentSettings::trackingUrl((string) $inscription['uuid']),
+                'cta_label'       => $statut === 'valide' ? 'Suivre mon inscription' : 'Compléter mon paiement',
+            ];
+            $html = Mailer::template('payment', $mailData);
+            $subject = Mailer::subjectFor('payment', $mailData, $statut === 'valide'
+                ? 'Votre inscription est confirmée — ' . ($formation['titre'] ?? 'Formation PROCOPE')
+                : 'Paiement partiel reçu — ' . ($formation['titre'] ?? 'Formation PROCOPE'));
+            Mailer::send(
+                $inscription['email'],
+                $subject,
+                $html,
+                $statut === 'valide' ? 'paiement_confirme' : 'paiement_partiel',
+                $id
+            );
+        }
+
+        Response::json([
+            'message' => $statut === 'valide'
+                ? 'Tranche validée : paiement complet, inscription validée.'
+                : 'Tranche validée. Un reste à payer demeure.',
+            'amount_received' => $total,
+            'reste'           => max(0.0, $prix - $total),
+            'statut'          => $statut,
+        ]);
+    }
+
+    public function refuseComplement(Request $request): void
+    {
+        $id = (int) $request->params['id'];
+        Inscription::find($id) ?: JsonAdmin::fail('Inscription introuvable.', 404);
+        $proof = InscriptionPaymentProof::find((int) $request->params['proof'])
+            ?: JsonAdmin::fail('Preuve introuvable.', 404);
+        if ((int) $proof['inscription_id'] !== $id) {
+            JsonAdmin::fail('Preuve introuvable.', 404);
+        }
+        if (($proof['status'] ?? '') !== 'en_attente') {
+            JsonAdmin::fail('Cette preuve a déjà été traitée.', 422);
+        }
+        InscriptionPaymentProof::markRefused((int) $proof['id'], (int) Auth::user()['id']);
+        Audit::log('inscription.refuse_complement', 'inscription', $id, ['proof_id' => (int) $proof['id']]);
+        Response::json(['message' => 'Preuve complémentaire refusée.']);
+    }
+
+    public function whatsappReminded(Request $request): void
+    {
+        $id = (int) $request->params['id'];
+        $inscription = Inscription::find($id) ?: JsonAdmin::fail('Inscription introuvable.', 404);
+        $force = in_array((string) ($request->input('force') ?? '0'), ['1', 'true'], true);
+        $last = $inscription['last_whatsapp_reminder_at'] ?? null;
+        if (!$force && Inscription::remindedToday($last)) {
+            JsonAdmin::fail('Ce participant a déjà été relancé aujourd\'hui.', 409);
+        }
+        Inscription::markWhatsappReminded($id);
+        $fresh = Inscription::find($id) ?: $inscription;
+        Audit::log('inscription.whatsapp_reminded', 'inscription', $id, [
+            'force' => $force,
+        ]);
+        Response::json([
+            'message' => 'Relance WhatsApp enregistrée.',
+            'last_whatsapp_reminder_at' => $fresh['last_whatsapp_reminder_at'] ?? date('Y-m-d H:i:s'),
+            'reminded_today' => true,
+        ]);
     }
 
     private function filters(Request $request): array

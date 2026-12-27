@@ -18,8 +18,12 @@ use App\Models\JobOfferImage;
 use App\Models\ProjectApplication;
 use App\Models\ProjectImage;
 use App\Models\Testimonial;
+use App\Models\InscriptionPaymentProof;
+use App\Models\PricingPlan;
+use App\Services\InscriptionTracker;
 use App\Services\JobNotifier;
 use App\Services\Mailer;
+use App\Services\PaymentSettings;
 use App\Services\Security;
 use App\Services\Uploader;
 
@@ -60,6 +64,7 @@ final class PublicController
                 'open'    => false,
                 'message' => $message,
                 'items'   => [],
+                'payment' => PaymentSettings::publicPayload(),
             ]);
         }
 
@@ -77,6 +82,7 @@ final class PublicController
                     ['value' => 'ecobank', 'label' => 'Ecobank'],
                 ],
             ],
+            'payment' => PaymentSettings::publicPayload(),
         ]);
     }
 
@@ -977,6 +983,8 @@ final class PublicController
         $slots = Formation::slots((int) $formation['id']);
 
         if ($email && Mailer::autoEnabled('confirmation')) {
+            $created = Inscription::find($id);
+            $reference = (string) ($created['uuid'] ?? '');
             $mailData = [
                 'full_name'       => $fullName,
                 'formation'       => $formation,
@@ -984,6 +992,9 @@ final class PublicController
                 'has_proof'       => $hasProof,
                 'payment_type'    => $paymentType,
                 'amount_declared' => $amountDeclared,
+                'reference'       => $reference,
+                'tracking_url'    => PaymentSettings::trackingUrl($reference),
+                'cta_label'       => ($paymentType === 'partiel') ? 'Compléter mon paiement' : 'Suivre mon inscription',
             ];
             $html = Mailer::template('confirmation', $mailData);
             $subject = Mailer::subjectFor('confirmation', $mailData, 'Votre inscription — ' . $formation['titre']);
@@ -1003,6 +1014,138 @@ final class PublicController
             $alertSubject = Mailer::subjectFor('alert', $alertData, 'Nouvelle inscription — ' . $fullName);
             Mailer::notifyTeam($alertSubject, $alert, 'alerte_equipe', $id);
         }
+    }
+
+    /** GET /api/payment-settings — comptes, instructions et URL de suivi. */
+    public function paymentSettings(Request $request): void
+    {
+        Response::json(PaymentSettings::publicPayload());
+    }
+
+    /** GET /api/pricing — offres actives, triées. */
+    public function pricing(Request $request): void
+    {
+        try {
+            $plans = PricingPlan::activePublic();
+        } catch (\Throwable) {
+            $plans = [];
+        }
+        Response::json(['plans' => $plans]);
+    }
+
+    /** POST /api/inscriptions/lookup — recherche par référence, téléphone, nom ou e-mail. */
+    public function lookupInscription(Request $request): void
+    {
+        $ip = $request->ip();
+        if (Security::rateLimited($ip, 'inscription_lookup', 20, 60)) {
+            Response::json(['error' => 'Trop de recherches depuis votre connexion. Réessayez dans une heure.'], 429);
+        }
+        $query = trim((string) ($request->input('q') ?? $request->input('reference') ?? ''));
+        if (mb_strlen($query) < 3) {
+            Response::json(['error' => 'Indiquez une référence, un téléphone, un nom ou un e-mail.'], 422);
+        }
+        Security::recordHit($ip, 'inscription_lookup');
+
+        try {
+            $rows = Inscription::lookup($query);
+        } catch (\Throwable) {
+            Response::json(['error' => 'Le suivi des inscriptions est temporairement indisponible.'], 503);
+        }
+
+        if (!$rows) {
+            Response::json(['error' => 'Aucun dossier ne correspond à cette recherche.'], 404);
+        }
+        if (count($rows) === 1) {
+            Response::json([
+                'matches' => [InscriptionTracker::publicMatch($rows[0])],
+                'dossier' => InscriptionTracker::publicDetail($rows[0]),
+                'payment' => PaymentSettings::publicPayload(),
+            ]);
+        }
+        Response::json([
+            'matches' => array_map(static fn (array $row): array => InscriptionTracker::publicMatch($row), $rows),
+            'payment' => PaymentSettings::publicPayload(),
+        ]);
+    }
+
+    /** GET /api/inscriptions/track?ref= — dossier prérempli depuis le lien e-mail / WhatsApp. */
+    public function trackInscription(Request $request): void
+    {
+        $ip = $request->ip();
+        if (Security::rateLimited($ip, 'inscription_track', 30, 60)) {
+            Response::json(['error' => 'Trop de consultations depuis votre connexion. Réessayez dans une heure.'], 429);
+        }
+        $ref = trim((string) ($request->input('ref') ?? $request->params['ref'] ?? ''));
+        if ($ref === '') {
+            Response::json(['error' => 'Référence manquante.'], 422);
+        }
+        Security::recordHit($ip, 'inscription_track');
+        $row = Inscription::findByUuid($ref);
+        if (!$row) {
+            Response::json(['error' => 'Aucun dossier ne correspond à cette référence.'], 404);
+        }
+        Response::json([
+            'dossier' => InscriptionTracker::publicDetail($row),
+            'payment' => PaymentSettings::publicPayload(),
+        ]);
+    }
+
+    /** POST /api/inscriptions/track/payment-proof — complément de paiement. */
+    public function submitTrackProof(Request $request): void
+    {
+        $ip = $request->ip();
+        if (($request->input('website') ?? '') !== '') {
+            Response::json(['ok' => true, 'message' => 'Preuve enregistrée.']);
+        }
+        if (Security::rateLimited($ip, 'inscription_proof', 8, 60)) {
+            Response::json(['error' => 'Trop d\'envois depuis votre connexion. Réessayez dans une heure.'], 429);
+        }
+
+        $ref = trim((string) ($request->input('reference') ?? $request->input('ref') ?? ''));
+        $row = $ref !== '' ? Inscription::findByUuid($ref) : null;
+        if (!$row) {
+            Response::json(['error' => 'Dossier introuvable. Vérifiez votre référence.'], 404);
+        }
+        if (($row['statut'] ?? '') === 'refuse') {
+            Response::json(['error' => 'Ce dossier ne peut plus recevoir de preuve.'], 409);
+        }
+
+        $raw = str_replace([' ', ','], ['', '.'], $request->input('amount_declared', '') ?? '');
+        $amount = is_numeric($raw) ? round((float) $raw, 2) : -1.0;
+        if ($amount <= 0) {
+            Response::json(['error' => 'Indiquez le montant déposé.', 'fields' => ['amount_declared' => 'Montant invalide.']], 422);
+        }
+
+        $proofFile = $request->file('payment_proof');
+        if (!$proofFile) {
+            Response::json([
+                'error'  => 'La preuve de dépôt est obligatoire (JPEG, PNG ou PDF, 5 Mo max).',
+                'fields' => ['payment_proof' => 'Joignez le reçu ou la capture.'],
+            ], 422);
+        }
+        try {
+            $proof = Uploader::storeProof($proofFile);
+        } catch (\RuntimeException $e) {
+            Response::json(['error' => $e->getMessage(), 'fields' => ['payment_proof' => $e->getMessage()]], 422);
+        }
+
+        Security::recordHit($ip, 'inscription_proof');
+        InscriptionPaymentProof::create([
+            'inscription_id'  => (int) $row['id'],
+            'amount_declared' => $amount,
+            'note'            => mb_substr(trim((string) ($request->input('note') ?? '')), 0, 500) ?: null,
+            'proof_path'      => $proof['path'],
+            'proof_mime'      => $proof['mime'],
+            'proof_name'      => $proof['original'],
+            'status'          => 'en_attente',
+        ]);
+
+        $fresh = Inscription::find((int) $row['id']) ?: $row;
+        Response::json([
+            'ok'      => true,
+            'message' => 'Votre preuve complémentaire a bien été reçue. Notre équipe la vérifiera très prochainement.',
+            'dossier' => InscriptionTracker::publicDetail($fresh),
+        ], 201);
     }
 
     private static function uuid4(): string

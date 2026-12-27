@@ -18,6 +18,9 @@ use App\Controllers\Api\Admin\InscriptionsController as JsonInscriptionsControll
 use App\Controllers\Api\Admin\JobApplicationsController as JsonJobApplicationsController;
 use App\Controllers\Api\Admin\JobOffersController as JsonJobOffersController;
 use App\Controllers\Api\Admin\MessagesController as JsonMessagesController;
+use App\Controllers\Api\Admin\PaymentSettingsController as JsonPaymentSettingsController;
+use App\Controllers\Api\Admin\PaymentsFollowupController as JsonPaymentsFollowupController;
+use App\Controllers\Api\Admin\PricingController as JsonPricingController;
 use App\Controllers\Api\Admin\ProjectApplicationsController as JsonProjectApplicationsController;
 use App\Controllers\Api\Admin\ProjectsController as JsonProjectsController;
 use App\Controllers\Api\Admin\SettingsController as JsonSettingsController;
@@ -126,7 +129,13 @@ $router = new Router();
 
 // API publique (JSON, CORS)
 $router->get('/api/formations/active', [PublicController::class, 'activeFormation']);
+$router->get('/api/payment-settings', [PublicController::class, 'paymentSettings']);
+$router->get('/api/public/settings', [PublicController::class, 'paymentSettings']);
+$router->get('/api/pricing', [PublicController::class, 'pricing']);
 $router->post('/api/inscriptions', [PublicController::class, 'createInscription']);
+$router->post('/api/inscriptions/lookup', [PublicController::class, 'lookupInscription']);
+$router->get('/api/inscriptions/track', [PublicController::class, 'trackInscription']);
+$router->post('/api/inscriptions/track/payment-proof', [PublicController::class, 'submitTrackProof']);
 $router->post('/api/contacts', [PublicController::class, 'createContact']);
 $router->get('/api/offres', [PublicController::class, 'listOffers']);
 $router->get('/api/offres/{slug}', [PublicController::class, 'showOffer']);
@@ -168,10 +177,15 @@ $router->post('/api/admin/formations/{id}/announce', [JsonFormationsController::
 
 $router->get('/api/admin/inscriptions', [JsonInscriptionsController::class, 'index'], $jsonAuth);
 $router->get('/api/admin/inscriptions/export', [InscriptionsController::class, 'export'], [ApiAuthMiddleware::class, ApiAdminRole::class]);
+$router->get('/api/admin/payments', [JsonPaymentsFollowupController::class, 'index'], $jsonAuth);
 $router->get('/api/admin/inscriptions/{id}', [JsonInscriptionsController::class, 'show'], $jsonAuth);
 $router->get('/api/admin/inscriptions/{id}/proof', [InscriptionsController::class, 'proof'], $jsonAuth);
+$router->get('/api/admin/inscriptions/{id}/proofs/{proof}', [JsonInscriptionsController::class, 'complementaryProof'], $jsonAuth);
 $router->post('/api/admin/inscriptions/{id}/status', [JsonInscriptionsController::class, 'updateStatus'], $jsonAuth);
 $router->post('/api/admin/inscriptions/{id}/validate-payment', [JsonInscriptionsController::class, 'validatePayment'], $jsonAuth);
+$router->post('/api/admin/inscriptions/{id}/proofs/{proof}/validate', [JsonInscriptionsController::class, 'validateComplement'], $jsonAuth);
+$router->post('/api/admin/inscriptions/{id}/proofs/{proof}/refuse', [JsonInscriptionsController::class, 'refuseComplement'], $jsonAuth);
+$router->post('/api/admin/inscriptions/{id}/whatsapp-reminded', [JsonInscriptionsController::class, 'whatsappReminded'], $jsonAuth);
 $router->post('/api/admin/inscriptions/{id}/send-mail', [JsonInscriptionsController::class, 'sendMail'], $jsonAuth);
 
 $router->get('/api/admin/galeries', [JsonGalleriesController::class, 'index'], $jsonAuth);
@@ -284,6 +298,15 @@ $router->post('/api/admin/users/{id}/delete', [JsonUsersController::class, 'dest
 $router->get('/api/admin/surveillance', [JsonSurveillanceController::class, 'index'], $jsonSuper);
 $router->get('/api/admin/settings', [JsonSettingsController::class, 'index'], $jsonAdmin);
 $router->post('/api/admin/settings', [JsonSettingsController::class, 'update'], $jsonAdmin);
+$router->get('/api/admin/payment-settings', [JsonPaymentSettingsController::class, 'index'], $jsonAdmin);
+$router->post('/api/admin/payment-settings', [JsonPaymentSettingsController::class, 'update'], $jsonAdmin);
+
+$router->get('/api/admin/pricing', [JsonPricingController::class, 'index'], $jsonAdmin);
+$router->post('/api/admin/pricing', [JsonPricingController::class, 'store'], $jsonAdmin);
+$router->get('/api/admin/pricing/{id}', [JsonPricingController::class, 'show'], $jsonAdmin);
+$router->post('/api/admin/pricing/{id}', [JsonPricingController::class, 'update'], $jsonAdmin);
+$router->post('/api/admin/pricing/{id}/toggle', [JsonPricingController::class, 'toggle'], $jsonAdmin);
+$router->post('/api/admin/pricing/{id}/delete', [JsonPricingController::class, 'destroy'], $jsonAdmin);
 
 // Auth admin
 $router->get('/admin/login', [AuthController::class, 'showLogin']);

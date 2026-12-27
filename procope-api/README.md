@@ -52,7 +52,7 @@ procope-api/
 
 **API de production :** `https://procope.grosbit.com`. Le site vitrine reste sur Vercel (`procopeafrique.org` + `www`). La console admin est prévue sur `https://console.procopeafrique.org` et `https://console-procope.vercel.app`. Le CORS est multi-origines (voir `.env.example`).
 
-1. **Base de données** : créer une base MySQL dans hPanel, importer `database/migrations.sql` via phpMyAdmin (crée les tables + seed de la formation janvier 2027, inscriptions ouvertes).
+1. **Base de données** : créer une base MySQL dans hPanel, importer `database/migrations.sql` via phpMyAdmin (crée les tables + seed de la formation janvier 2027, inscriptions ouvertes). Sur une base déjà en production (`u878418868_procope`), jouer ensuite `database/upgrade-015.sql` (idempotent) pour les tables de paiement, tarifications, preuves complémentaires et la colonne de relance WhatsApp.
 2. **Fichiers** : téléverser le dossier `procope-api` et pointer le **document root vers `procope-api/public`**.
 3. **Configuration** : copier `.env.example` en `.env` et renseigner DB, SMTP et `CORS_ORIGINS`. Les origines prod déjà prévues : `https://console.procopeafrique.org`, `https://console-procope.vercel.app`, `https://procopeafrique.org`, `https://www.procopeafrique.org`. En local, ajouter `http://127.0.0.1:5501` (et éventuellement `http://localhost:5501`) dans le vrai `.env` sans toucher au SMTP.
    **Le SMTP se configure uniquement dans le `.env`** (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `MAIL_FROM_NAME`) — plus dans la page Réglages de l'admin. Remplir ces variables quand la boîte mail sera créée (une boîte `noreply@procopeafrique.org` Hostinger recommandée pour SPF/DKIM) ; tant qu'elles sont vides, les envois sont journalisés dans `mail_logs` mais ne partent pas. L'activation/désactivation des e-mails automatiques se pilote ensuite dans **Admin → Automatisations** (la page affiche aussi l'état de la configuration SMTP et permet un e-mail de test).
@@ -163,8 +163,13 @@ par `public/assets/admin.js` (données passées via attributs `data-*`, compatib
 
 | Méthode | Route | Description |
 |---------|-------|-------------|
-| `GET` | `/api/formations/active` | Formation ouverte (titre, intro, programme, prix, lieu, créneaux) + options du formulaire ; `{open:false, message}` sinon |
+| `GET` | `/api/formations/active` | Formation ouverte (titre, intro, programme, prix, lieu, créneaux) + options du formulaire + `payment` (comptes, instructions, URL de suivi) ; `{open:false, message}` sinon |
+| `GET` | `/api/payment-settings` | Moyens de paiement actifs, instructions de dépôt et URL de la page de suivi |
+| `GET` | `/api/pricing` | Offres de tarification actives, triées par `sort_order` |
 | `POST` | `/api/inscriptions` | Inscription multipart (champs + `payment_proof` obligatoire, JPEG/PNG/PDF, 5 Mo max) ; statut `preuve_recue` ; 422 si la preuve manque ou est invalide ; envoie les mails |
+| `POST` | `/api/inscriptions/lookup` | Recherche d'un dossier par référence, téléphone, nom ou e-mail (données de suivi uniquement) |
+| `GET` | `/api/inscriptions/track?ref=` | Dossier prérempli depuis le lien de suivi |
+| `POST` | `/api/inscriptions/track/payment-proof` | Preuve complémentaire multipart (`reference`, `amount_declared`, `payment_proof`, `note?`) |
 | `POST` | `/api/contacts` | Message du formulaire de contact (`name`, `email?`, `phone?`, `subject?`, `message`) ; honeypot + rate-limit 5/h/IP ; notifie l'équipe |
 | `GET` | `/api/offres` | Offres d'emploi publiées non clôturées (titre, slug, contrat, lieu, salaire, clôture, extrait, `image` = URL de l'affiche principale ou null) |
 | `GET` | `/api/offres/{slug}` | Détail complet d'une offre publiée (404 si dépubliée/inexistante) + `images` (galerie, affiche principale en premier) |

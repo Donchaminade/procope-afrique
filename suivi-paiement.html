@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <!-- Apply saved theme early to avoid flash of incorrect theme -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('procope-theme');
+                if (!t) { t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; }
+                document.documentElement.setAttribute('data-theme', t);
+            } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+        })();
+    </script>
+    <title>Suivi de paiement | PROCOPE Afrique</title>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <meta content="suivi paiement, inscription formation, preuve de paiement, PROCOPE Afrique" name="keywords">
+    <meta content="Suivez votre inscription PROCOPE, consultez le reste à payer et déposez une preuve de paiement complémentaire." name="description">
+    <meta name="author" content="PROCOPE Afrique">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#06A3DA">
+    <link rel="canonical" href="https://procopeafrique.org/suivi-paiement.html">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PROCOPE Afrique">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Suivi de paiement | PROCOPE Afrique">
+    <meta property="og:description" content="Suivez votre inscription PROCOPE, consultez le reste à payer et déposez une preuve de paiement complémentaire.">
+    <meta property="og:url" content="https://procopeafrique.org/suivi-paiement.html">
+    <meta property="og:image" content="https://procopeafrique.org/img/carousel-1.jpg">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Suivi de paiement | PROCOPE Afrique">
+    <meta name="twitter:description" content="Suivez votre inscription PROCOPE, consultez le reste à payer et déposez une preuve de paiement complémentaire.">
+    <meta name="twitter:image" content="https://procopeafrique.org/img/carousel-1.jpg">
+
+    <!-- Favicon -->
+    <link href="img/favicon.ico" rel="icon">
+
+    <!-- Google Web Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Icon Font Stylesheet -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Libraries Stylesheet -->
+    <link href="lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+    <link href="lib/animate/animate.min.css" rel="stylesheet">
+
+    <!-- Customized Bootstrap Stylesheet -->
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preload" as="image" type="image/webp" href="img/photo-header.webp">
+
+
+    <!-- Template Stylesheet -->
+    <link href="css/style.css?v=20260909-psi1" rel="stylesheet">
+
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "PROCOPE Afrique",
+        "alternateName": "Centre Incubateur PROCOPE Afrique",
+        "url": "https://procopeafrique.org/",
+        "logo": "https://procopeafrique.org/img/logo.png",
+        "description": "PROCOPE Afrique est le premier incubateur social dédié à l'innovation et à l'entrepreneuriat en Afrique : accompagnement, formation, mentorat et financement des jeunes porteurs de projets.",
+        "telephone": "+228 96 45 76 95",
+        "address": {
+                "@type": "PostalAddress",
+                "addressLocality": "Lomé",
+                "addressCountry": "TG"
+        }
+}
+    </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+                {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "Accueil",
+                        "item": "https://procopeafrique.org/"
+                },
+                {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Suivi de paiement",
+                        "item": "https://procopeafrique.org/suivi-paiement.html"
+                }
+        ]
+}
+    </script>
+    <!-- Domain-agnostic SEO: rewrites canonical/OG/Twitter from the live domain -->
+    <script src="js/seo.js" defer></script>
+</head>
+
+<body>
+    <!-- Spinner Start -->
+    <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
+        <div class="spinner"></div>
+    </div>
+    <!-- Spinner End -->
+
+
+    <!-- Topbar Start -->
+    <div class="container-fluid bg-dark px-5 d-none d-lg-block">
+        <div class="row gx-0">
+            <div class="col-lg-8 text-center text-lg-start mb-2 mb-lg-0">
+                <div class="d-inline-flex align-items-center" style="height: 45px;">
+                    <small class="me-3 text-light"><i class="fa fa-map-marker-alt me-2"></i>Lome, Togo</small>
+                    <small class="me-3 text-light"><i class="fa fa-phone-alt me-2"></i>+228 96 45 76 95</small>
+                    <small class="text-light"><i class="fa fa-envelope-open me-2"></i>procopeafrique@gmail.com</small>
+                </div>
+            </div>
+            <div class="col-lg-4 text-center text-lg-end">
+                <div class="d-inline-flex align-items-center" style="height: 45px;">
+                    <a class="btn btn-sm btn-outline-light btn-sm-square rounded-circle me-2" href="" aria-label="Twitter"><i class="fab fa-twitter fw-normal" aria-hidden="true"></i></a>
+                    <a class="btn btn-sm btn-outline-light btn-sm-square rounded-circle me-2" href="" aria-label="Facebook"><i class="fab fa-facebook-f fw-normal" aria-hidden="true"></i></a>
+                    <a class="btn btn-sm btn-outline-light btn-sm-square rounded-circle me-2" href="" aria-label="LinkedIn"><i class="fab fa-linkedin-in fw-normal" aria-hidden="true"></i></a>
+                    <a class="btn btn-sm btn-outline-light btn-sm-square rounded-circle me-2" href="" aria-label="Instagram"><i class="fab fa-instagram fw-normal" aria-hidden="true"></i></a>
+                    <a class="btn btn-sm btn-outline-light btn-sm-square rounded-circle" href="" aria-label="YouTube"><i class="fab fa-youtube fw-normal" aria-hidden="true"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Topbar End -->
+
+
+    <!-- Navbar Start -->
+    <div class="container-fluid position-relative p-0">
+        <nav class="navbar navbar-expand-xl navbar-dark px-3 px-md-4 px-xl-5 py-3 py-lg-0">
+            <a href="index.html" class="navbar-brand p-0">
+                <img src="img/logo.png" alt="PROCOPE" width="384" height="384" decoding="async">
+            </a>
+            <div class="navbar-actions d-flex align-items-center">
+                <button type="button" id="theme-toggle" class="btn theme-toggle" aria-label="Basculer entre le mode clair et sombre" title="Mode clair / sombre"><i class="bi bi-moon-stars-fill icon-to-dark" aria-hidden="true"></i><i class="bi bi-sun-fill icon-to-light" aria-hidden="true"></i></button>
+                <button class="navbar-toggler ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Menu">
+                    <span class="fa fa-bars" aria-hidden="true"></span>
+                </button>
+            </div>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <div class="navbar-nav ms-auto py-0">
+                    <a href="index.html" class="nav-item nav-link">Accueil</a>
+                    <a href="about.html" class="nav-item nav-link">À propos de nous</a>
+                    <a href="service.html" class="nav-item nav-link">Nos services</a>
+                    <a href="projets.html" class="nav-item nav-link">Projets incubés</a>
+                    <a href="actualites.html" class="nav-item nav-link">Actualités</a>
+                    <a href="candidature.html" class="nav-item nav-link">Espace candidature</a>
+                    <a href="contact.html" class="nav-item nav-link">Contact</a>
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false">Plus</a>
+                        <div class="dropdown-menu m-0">
+                            <a href="partenaires.html" class="dropdown-item">Investisseurs & Partenaires</a>
+                            <a href="offres-emploi.html" class="dropdown-item">Offres d'emploi</a>
+                            <a href="suivi-paiement.html" class="dropdown-item">Suivi de paiement</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid bg-primary py-4 bg-header" style="margin-bottom: 24px;">
+            <div class="row py-3">
+                <div class="col-12 pt-lg-4 mt-lg-4 text-center">
+                    <h1 class="display-6 text-white animated zoomIn">Suivi de paiement</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Navbar End -->
+
+
+    <!-- Suivi paiement Start -->
+    <div class="container-fluid py-5 wow fadeInUp" data-wow-delay="0.1s">
+        <div class="container py-4 py-md-5">
+            <div class="section-title text-center position-relative pb-3 mb-4 mx-auto" style="max-width: 640px;">
+                <h5 class="fw-bold text-uppercase pc-navy">Inscription formation</h5>
+                <h1 class="mb-0">Suivre mon dossier et mon paiement</h1>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div id="sp-matches" class="d-none mb-4"></div>
+                    <div id="sp-dossier" class="d-none"></div>
+
+                    <div class="pc-track-card p-4 p-md-5 mb-4" id="sp-search-card">
+                        <form id="sp-search-form" novalidate>
+                            <label for="sp-query" class="form-label">Référence, téléphone WhatsApp, nom ou e-mail</label>
+                            <div class="d-flex flex-column flex-sm-row gap-2">
+                                <input type="text" id="sp-query" class="form-control border-0 bg-white px-4" placeholder="Ex. référence reçue par e-mail" required style="height: 55px;">
+                                <button class="btn btn-primary px-4" type="submit" id="sp-search-btn">Rechercher</button>
+                            </div>
+                        </form>
+                        <div id="sp-search-error" class="alert alert-danger mt-3 d-none" role="alert"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Suivi paiement End -->
+
+    <!-- Footer Start -->
+    <div class="container-fluid bg-dark text-light mt-5 wow fadeInUp" data-wow-delay="0.1s">
+        <div class="container">
+            <div class="row gx-5">
+                <div class="col-lg-4 col-md-6 footer-about">
+                    <div class="d-flex flex-column align-items-center justify-content-center text-center h-100 bg-primary p-4">
+                        <a href="index.html" class="navbar-brand">
+                            <img src="img/logo.png" alt="PROCOPE" style="max-height: 60px;" width="384" height="384" decoding="async">
+                        </a>
+                        <p class="mt-3 mb-4">Accompagner et autonomiser les jeunes entrepreneurs africains en leur fournissant des outils, des formations, du mentorat et des financements pour transformer leurs idées en projets viables et durables.</p>
+                        <a href="contact.html" class="btn btn-dark py-3 px-5">Nous contacter</a>
+                    </div>
+                </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="row gx-5">
+                        <div class="col-lg-6 col-md-12 pt-5 mb-5">
+                            <div class="section-title section-title-sm position-relative pb-3 mb-4">
+                                <h3 class="text-light mb-0">Contactez-nous</h3>
+                            </div>
+                            <div class="d-flex mb-2">
+                                <i class="bi bi-geo-alt text-primary me-2"></i>
+                                <p class="mb-0">Lome, Togo</p>
+                            </div>
+                            <div class="d-flex mb-2">
+                                <i class="bi bi-envelope-open text-primary me-2"></i>
+                                <p class="mb-0">procopeafrique@gmail.com</p>
+                            </div>
+                            <div class="d-flex mb-2">
+                                <i class="bi bi-telephone text-primary me-2"></i>
+                                <p class="mb-0">+228 96 45 76 95</p>
+                            </div>
+                            <div class="d-flex mt-4">
+                                <a class="btn btn-primary btn-square me-2" href="#" aria-label="Twitter"><i class="fab fa-twitter fw-normal" aria-hidden="true"></i></a>
+                                <a class="btn btn-primary btn-square me-2" href="#" aria-label="Facebook"><i class="fab fa-facebook-f fw-normal" aria-hidden="true"></i></a>
+                                <a class="btn btn-primary btn-square me-2" href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in fw-normal" aria-hidden="true"></i></a>
+                                <a class="btn btn-primary btn-square" href="#" aria-label="Instagram"><i class="fab fa-instagram fw-normal" aria-hidden="true"></i></a>
+                            </div>
+                        </div>
+                        <div class="col-lg-6 col-md-12 pt-0 pt-lg-5 mb-5">
+                            <div class="section-title section-title-sm position-relative pb-3 mb-4">
+                                <h3 class="text-light mb-0">Liens Rapides</h3>
+                            </div>
+                            <div class="link-animated d-flex flex-column justify-content-start">
+                                <a class="text-light mb-2" href="index.html"><i class="bi bi-arrow-right text-primary me-2"></i>Accueil</a>
+                                <a class="text-light mb-2" href="about.html"><i class="bi bi-arrow-right text-primary me-2"></i>À propos de nous</a>
+                                <a class="text-light mb-2" href="service.html"><i class="bi bi-arrow-right text-primary me-2"></i>Nos Services</a>
+                                <a class="text-light mb-2" href="projets.html"><i class="bi bi-arrow-right text-primary me-2"></i>Projets incubés</a>
+                                <a class="text-light mb-2" href="actualites.html"><i class="bi bi-arrow-right text-primary me-2"></i>Actualités</a>
+                                <a class="text-light mb-2" href="candidature.html"><i class="bi bi-arrow-right text-primary me-2"></i>Espace candidature</a>
+                                <a class="text-light mb-2" href="contact.html"><i class="bi bi-arrow-right text-primary me-2"></i>Contact</a>
+                                <a class="text-light mb-2" href="suivi-paiement.html"><i class="bi bi-arrow-right text-primary me-2"></i>Suivi de paiement</a>
+                                <a class="text-light mb-2" href="partenaires.html"><i class="bi bi-arrow-right text-primary me-2"></i>Investisseurs &amp; Partenaires</a>
+                                <a class="text-light mb-2" href="#temoigner" data-temoigner data-bs-toggle="modal" data-bs-target="#temoignageModal"><i class="bi bi-arrow-right text-primary me-2"></i>Témoigner</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container-fluid text-white" style="background: #061429;">
+        <div class="container text-center">
+            <div class="row justify-content-center">
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex align-items-center justify-content-center" style="height: 75px;">
+                        <p class="mb-0">&copy; <a class="text-white border-bottom" href="#">PROCOPE Afrique</a>. Tous droits réservés.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Footer End -->
+
+
+    <!-- Témoignage Modal -->
+    <div class="modal fade" id="temoignageModal" tabindex="-1" aria-labelledby="temoignageModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="temoignageModalTitle">Partager un témoignage</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">L'équipe lit chaque message avant publication.</p>
+                    <div id="tm-form-alert" class="alert d-none" role="alert"></div>
+                    <form id="temoignage-form" novalidate>
+                        <div class="pc-hp" aria-hidden="true">
+                            <label for="tm-website">Site web</label>
+                            <input type="text" id="tm-website" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="tm-name">Nom *</label>
+                            <input class="form-control" id="tm-name" name="name" type="text" required maxlength="150" autocomplete="name">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="tm-role">Rôle / activité</label>
+                            <input class="form-control" id="tm-role" name="role" type="text" maxlength="190" placeholder="Ex. : CEO de …, participante à la formation">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="tm-email">E-mail <span class="text-muted">(pour l'accusé de réception)</span></label>
+                            <input class="form-control" id="tm-email" name="email" type="email" maxlength="190" autocomplete="email">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="tm-quote">Témoignage *</label>
+                            <textarea class="form-control" id="tm-quote" name="quote" rows="5" required maxlength="2000"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="tm-photo">Photo <span class="text-muted">(facultative, JPEG / PNG / WebP, 2 Mo max)</span></label>
+                            <input class="form-control" id="tm-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+                        </div>
+                        <button class="btn btn-primary w-100" type="submit" id="tm-submit">Envoyer</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Back to Top -->
+    <a href="#" class="btn btn-lg btn-primary btn-lg-square rounded back-to-top" aria-label="Retour en haut de page"><i class="bi bi-arrow-up" aria-hidden="true"></i></a>
+
+
+    <!-- JavaScript Libraries -->
+    <script defer src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script defer src="lib/wow/wow.min.js"></script>
+    <script defer src="lib/easing/easing.min.js"></script>
+    <script defer src="lib/waypoints/waypoints.min.js"></script>
+    <script defer src="lib/counterup/counterup.min.js"></script>
+    <script defer src="lib/owlcarousel/owl.carousel.min.js"></script>
+
+    <!-- Template Javascript -->
+    <script defer src="js/main.js"></script>
+    <script defer src="js/api-config.js"></script>
+    <script defer src="js/temoignages.js?v=20260908-tm3"></script>
+    <script defer src="js/procope.js"></script>
+    <script defer src="js/suivi-paiement.js"></script>
+</body>
+
+</html>
