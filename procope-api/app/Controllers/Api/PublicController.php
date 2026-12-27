@@ -38,7 +38,7 @@ final class PublicController
     /** GET /api/formations/active — config du formulaire public (+ liste des ouvertes). */
     public function activeFormation(Request $request): void
     {
-        $openRows = Formation::openAll();
+        $openRows = Formation::openUpcoming();
         $available = [];
         foreach ($openRows as $row) {
             if (self::formationIsFull($row)) {
@@ -55,6 +55,8 @@ final class PublicController
                 $full = $openRows[0];
                 $message = 'Toutes les places sont prises pour cette session. '
                     . ($full['contact_phone'] ? 'Contactez-nous au ' . $full['contact_phone'] . ' pour la liste d\'attente.' : '');
+            } elseif ($latest && Formation::isPast($latest)) {
+                $message = 'Cette formation est déjà passée. Les inscriptions sont clôturées.';
             }
             Response::json([
                 'open'    => false,
@@ -96,11 +98,12 @@ final class PublicController
     /** Payload public d'une formation ouverte (formulaire + badge hero). */
     private static function formationPublic(array $formation): array
     {
+        $rawSlots = Formation::slots((int) $formation['id']);
         $slots = array_map(static fn (array $slot) => [
             'label'     => $slot['label'],
             'starts_at' => $slot['starts_at'],
             'ends_at'   => $slot['ends_at'],
-        ], Formation::slots((int) $formation['id']));
+        ], $rawSlots);
 
         return [
             'id'            => (int) $formation['id'],
@@ -115,7 +118,107 @@ final class PublicController
             'contact_phone' => $formation['contact_phone'],
             'affiche_url'   => self::afficheUrl($formation),
             'slots'         => $slots,
+            'ends_on'       => Formation::lastRelevantDate($formation, $rawSlots),
+            'is_past'       => Formation::isPast($formation, $rawSlots),
         ];
+    }
+
+    /** GET /api/formations/{id} — détail public, y compris si la session est passée. */
+    public function showFormation(Request $request): void
+    {
+        $id = (int) ($request->params['id'] ?? 0);
+        $formation = $id > 0 ? Formation::find($id) : null;
+        if (!$formation || !empty($formation['archived_at'])) {
+            Response::json(['error' => 'Cette formation n\'existe pas ou n\'est plus disponible.'], 404);
+        }
+
+        $public = self::formationPublic($formation);
+        $upcoming = [];
+        foreach (Formation::openUpcoming() as $row) {
+            if (self::formationIsFull($row)) {
+                continue;
+            }
+            $upcoming[] = self::formationPublic($row);
+        }
+
+        $open = (int) $formation['inscriptions_ouvertes'] === 1
+            && !$public['is_past']
+            && !self::formationIsFull($formation)
+            && ($formation['ouverte_du'] === null || $formation['ouverte_du'] <= date('Y-m-d H:i:s'))
+            && ($formation['ouverte_au'] === null || $formation['ouverte_au'] >= date('Y-m-d H:i:s'));
+
+        Response::json([
+            'open'      => $open,
+            'formation' => $public,
+            'items'     => $upcoming,
+            'message'   => $public['is_past']
+                ? 'Cette formation est déjà passée. Les inscriptions sont clôturées.'
+                : ($formation['message_fermeture'] ?? null),
+            'options'   => [
+                'modules'         => self::MODULES,
+                'sources'         => self::SOURCES,
+                'payment_methods' => [
+                    ['value' => 'mobile_money', 'label' => 'Mobile Money (TMoney / Flooz)'],
+                    ['value' => 'ecobank', 'label' => 'Ecobank'],
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Formation ciblée par le POST d'inscription.
+     * Refuse en 422 si la session est déjà passée.
+     *
+     * @return array<string, mixed>
+     */
+    private static function resolveInscriptionFormation(Request $request): array
+    {
+        $requestedId = (int) ($request->input('formation_id', '') ?? 0);
+        $formation = null;
+
+        if ($requestedId > 0) {
+            $formation = Formation::find($requestedId);
+            if (!$formation || !empty($formation['archived_at'])) {
+                Response::json(['error' => 'Les inscriptions sont actuellement fermées.'], 409);
+            }
+        } else {
+            foreach (Formation::openUpcoming() as $row) {
+                if (!self::formationIsFull($row)) {
+                    $formation = $row;
+                    break;
+                }
+            }
+            if (!$formation) {
+                $legacy = Formation::active();
+                if ($legacy && Formation::isPast($legacy)) {
+                    Response::json([
+                        'error' => 'Cette formation est déjà passée. Les inscriptions sont clôturées.',
+                    ], 422);
+                }
+                Response::json(['error' => 'Les inscriptions sont actuellement fermées.'], 409);
+            }
+        }
+
+        if (Formation::isPast($formation)) {
+            Response::json([
+                'error' => 'Cette formation est déjà passée. Les inscriptions sont clôturées.',
+            ], 422);
+        }
+
+        $inWindow = (int) $formation['inscriptions_ouvertes'] === 1
+            && ($formation['ouverte_du'] === null || $formation['ouverte_du'] <= date('Y-m-d H:i:s'))
+            && ($formation['ouverte_au'] === null || $formation['ouverte_au'] >= date('Y-m-d H:i:s'));
+        if (!$inWindow) {
+            Response::json(['error' => 'Les inscriptions sont actuellement fermées.'], 409);
+        }
+
+        if (self::formationIsFull($formation)) {
+            Response::json([
+                'error' => 'Toutes les places sont prises pour cette session.',
+            ], 409);
+        }
+
+        return $formation;
     }
 
     /** URL publique absolue de l'affiche de la formation, ou null. */
@@ -142,10 +245,7 @@ final class PublicController
             Response::json(['error' => 'Trop de tentatives depuis votre connexion. Réessayez dans une heure.'], 429);
         }
 
-        $formation = Formation::active();
-        if (!$formation) {
-            Response::json(['error' => 'Les inscriptions sont actuellement fermées.'], 409);
-        }
+        $formation = self::resolveInscriptionFormation($request);
         $formationId = (int) $formation['id'];
 
         // --- Validation ---

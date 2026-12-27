@@ -98,6 +98,7 @@ $router = new Router();
 
 // API publique (JSON, CORS)
 $router->get('/api/formations/active', [PublicController::class, 'activeFormation']);
+$router->get('/api/formations/{id}', [PublicController::class, 'showFormation']);
 $router->post('/api/inscriptions', [PublicController::class, 'createInscription']);
 $router->post('/api/contacts', [PublicController::class, 'createContact']);
 $router->get('/api/offres', [PublicController::class, 'listOffers']);

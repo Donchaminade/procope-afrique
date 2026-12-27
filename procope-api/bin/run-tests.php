@@ -41,6 +41,7 @@ require $root . '/app/helpers.php';
 
 use App\Core\Database;
 use App\Core\Env;
+use App\Models\Formation;
 use App\Models\ProjectApplication;
 use App\Services\HtmlSanitizer;
 use App\Services\Mailer;
@@ -274,6 +275,13 @@ register_shutdown_function(static function () use (&$tempFiles): void {
         // Compteurs anti-abus alimentés par la suite (IP locale uniquement)
         $pdo->exec("DELETE FROM rate_limits WHERE ip = '127.0.0.1'");
         $pdo->exec("DELETE FROM login_attempts WHERE ip = '127.0.0.1' AND success = 0");
+        $pastIds = $pdo->query(
+            "SELECT id FROM formations WHERE slug LIKE '" . TEST_SLUG_PREFIX . "%'"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($pastIds as $pastId) {
+            $pdo->prepare('DELETE FROM inscriptions WHERE formation_id = ?')->execute([(int) $pastId]);
+            $pdo->prepare('DELETE FROM formations WHERE id = ?')->execute([(int) $pastId]);
+        }
     } catch (Throwable $e) {
         fwrite(STDERR, 'Nettoyage incomplet : ' . $e->getMessage() . "\n");
     }
@@ -327,6 +335,12 @@ T::assertStatus(200, $r, 'GET /api/formations/active -> 200');
 $json = json_decode($r['body'], true);
 T::assertTrue(is_array($json) && array_key_exists('open', $json),
     'GET /api/formations/active -> JSON avec clé "open"', 'corps : ' . mb_substr($r['body'], 0, 120));
+if (!empty($json['formation'])) {
+    T::assertTrue(array_key_exists('is_past', $json['formation']),
+        'GET /api/formations/active -> champ is_past exposé');
+    T::assertTrue(empty($json['formation']['is_past']),
+        'GET /api/formations/active -> la formation proposée n\'est pas passée');
+}
 
 $r = $anon->get('/api/offres');
 T::assertStatus(200, $r, 'GET /api/offres -> 200');
@@ -342,6 +356,106 @@ T::assertContains('Chargé(e) de programmes', $r['body'], 'détail de l\'offre -
 
 $r = $anon->get('/api/offres/slug-totalement-inconnu-xyz');
 T::assertStatus(404, $r, 'GET /api/offres/{slug inconnu} -> 404');
+
+// ---------------------------------------------------------------------
+T::section('1b. Inscription refusée si la formation est déjà passée');
+// ---------------------------------------------------------------------
+
+$today = Formation::todayLome();
+$yesterday = (new DateTimeImmutable($today . ' 12:00:00', new DateTimeZone('Africa/Lome')))
+    ->modify('-1 day')->format('Y-m-d');
+$tomorrow = (new DateTimeImmutable($today . ' 12:00:00', new DateTimeZone('Africa/Lome')))
+    ->modify('+1 day')->format('Y-m-d');
+
+T::assertTrue(
+    Formation::isPast(['id' => 0, 'ouverte_au' => null], [[
+        'starts_at' => $yesterday . ' 08:30:00',
+        'ends_at'   => $yesterday . ' 17:00:00',
+    ]]),
+    'Formation::isPast -> vrai si le dernier créneau est hier'
+);
+T::assertTrue(
+    !Formation::isPast(['id' => 0, 'ouverte_au' => null], [[
+        'starts_at' => $today . ' 08:30:00',
+        'ends_at'   => $today . ' 17:00:00',
+    ]]),
+    'Formation::isPast -> faux le jour même de la fin'
+);
+T::assertTrue(
+    !Formation::isPast(['id' => 0, 'ouverte_au' => null], [[
+        'starts_at' => $tomorrow . ' 08:30:00',
+        'ends_at'   => '',
+    ]]),
+    'Formation::isPast -> faux si seul le début (futur) est connu'
+);
+T::assertTrue(
+    Formation::isPast(['id' => 0, 'ouverte_au' => $yesterday . ' 23:59:59'], []),
+    'Formation::isPast -> repli sur ouverte_au sans créneau'
+);
+
+$pastSlug = TEST_SLUG_PREFIX . 'formation-passee';
+Database::run('DELETE FROM formations WHERE slug = ?', [$pastSlug]);
+Database::run(
+    'INSERT INTO formations
+        (titre, slug, intro, programme, prix, devise, lieu, places_max,
+         inscriptions_ouvertes, message_fermeture, contact_phone)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+    [
+        'Formation test déjà passée',
+        $pastSlug,
+        'Session de test dont la date est passée.',
+        'Point test',
+        25000,
+        'XOF',
+        'Lomé',
+        40,
+        'Session terminée.',
+        '+228 96 45 76 95',
+    ]
+);
+$pastFormationId = (int) Database::pdo()->lastInsertId();
+Database::run(
+    'INSERT INTO formation_slots (formation_id, label, starts_at, ends_at, sort_order)
+     VALUES (?, ?, ?, ?, 1)',
+    [$pastFormationId, 'Jour passé', $yesterday . ' 08:30:00', $yesterday . ' 17:00:00']
+);
+
+$r = $anon->get('/api/formations/' . $pastFormationId);
+T::assertStatus(200, $r, 'GET /api/formations/{id passée} -> 200');
+$pastJson = json_decode($r['body'], true);
+T::assertTrue(!empty($pastJson['formation']['is_past']),
+    'GET /api/formations/{id passée} -> is_past = true');
+T::assertTrue(empty($pastJson['open']),
+    'GET /api/formations/{id passée} -> open = false');
+
+$r = $anon->get('/api/formations/active');
+$activeJson = json_decode($r['body'], true);
+$activeIds = array_map(static fn ($item) => (int) ($item['id'] ?? 0), $activeJson['items'] ?? []);
+T::assertTrue(!in_array($pastFormationId, $activeIds, true),
+    'GET /api/formations/active -> exclut la formation passée');
+
+Database::run("DELETE FROM rate_limits WHERE action = 'inscription'");
+$r = $anon->post('/api/inscriptions', ['form' => [
+    'formation_id'     => (string) $pastFormationId,
+    'full_name'        => 'Candidat Test Passé',
+    'phone'            => '+228 90 00 11 22',
+    'email'            => 'passe@' . TEST_EMAIL_DOMAIN,
+    'gender'           => 'M',
+    'payment_method'   => 'mobile_money',
+    'payment_type'     => 'total',
+    'consent_image'    => '1',
+]]);
+T::assertStatus(422, $r, 'POST /api/inscriptions formation passée -> 422');
+T::assertContains(
+    'Cette formation est déjà passée. Les inscriptions sont clôturées.',
+    $r['body'],
+    'POST /api/inscriptions formation passée -> message français explicite'
+);
+$still = (int) Database::run(
+    'SELECT COUNT(*) FROM inscriptions WHERE formation_id = ? AND email = ?',
+    [$pastFormationId, 'passe@' . TEST_EMAIL_DOMAIN]
+)->fetchColumn();
+T::assertEquals(0, $still, 'POST /api/inscriptions formation passée -> aucune ligne créée');
 
 // ---------------------------------------------------------------------
 T::section('2. Authentification admin');

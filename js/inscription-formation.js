@@ -61,6 +61,10 @@
         formationPrix = Number(f.prix) || 0;
         formationDevise = f.devise || 'XOF';
         document.getElementById('if-titre').textContent = f.titre;
+        var formationIdInput = document.getElementById('if-formation-id');
+        if (formationIdInput) {
+            formationIdInput.value = f.id != null ? String(f.id) : '';
+        }
 
         // Affiche de la formation (si configurée dans l'admin)
         var afficheWrap = document.getElementById('if-affiche');
@@ -147,9 +151,39 @@
         els.formError.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
+    function requestedFormationId() {
+        try {
+            return new URLSearchParams(window.location.search).get('formation') || '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function isPastFormation(formation) {
+        if (window.PROCOPE_FORMATION && typeof window.PROCOPE_FORMATION.isFormationPast === 'function') {
+            return window.PROCOPE_FORMATION.isFormationPast(formation);
+        }
+        return !!(formation && formation.is_past);
+    }
+
+    function showPastState() {
+        els.closedMessage.textContent = 'Cette formation est déjà passée. Les inscriptions sont clôturées.';
+        var closedTitle = document.querySelector('#if-closed h2');
+        if (closedTitle) { closedTitle.textContent = 'Formation déjà passée'; }
+        show('closed');
+        if (window.PROCOPE_FORMATION && typeof window.PROCOPE_FORMATION.showPastModal === 'function') {
+            try { window.PROCOPE_FORMATION.showPastModal(); } catch (e) { /* la bannière reste visible */ }
+        }
+    }
+
     function submitForm(event) {
         event.preventDefault();
         els.formError.classList.add('d-none');
+
+        if (els.form.getAttribute('data-formation-passee') === '1') {
+            showPastState();
+            return;
+        }
 
         if (!els.form.reportValidity()) { return; }
 
@@ -182,6 +216,10 @@
                     return;
                 }
                 var message = result.json.error || 'Une erreur est survenue. Réessayez.';
+                if (result.status === 422 && /déjà passée/i.test(message)) {
+                    showPastState();
+                    return;
+                }
                 if (result.json.fields) {
                     var details = Object.keys(result.json.fields).map(function (key) {
                         return result.json.fields[key];
@@ -200,18 +238,30 @@
             });
     }
 
+    function applyFormationPayload(data) {
+        var formation = data && data.formation ? data.formation : null;
+        if (formation && isPastFormation(formation)) {
+            showPastState();
+            return;
+        }
+        if (!data.open) {
+            els.closedMessage.textContent = data.message || 'Les inscriptions sont actuellement fermées.';
+            show('closed');
+            return;
+        }
+        renderFormation(data);
+        show('content');
+    }
+
     function init() {
-        fetch(API_BASE + '/api/formations/active')
+        var formationId = requestedFormationId();
+        var url = formationId
+            ? API_BASE + '/api/formations/' + encodeURIComponent(formationId)
+            : API_BASE + '/api/formations/active';
+
+        fetch(url)
             .then(function (response) { return response.json(); })
-            .then(function (data) {
-                if (!data.open) {
-                    els.closedMessage.textContent = data.message || 'Les inscriptions sont actuellement fermées.';
-                    show('closed');
-                    return;
-                }
-                renderFormation(data);
-                show('content');
-            })
+            .then(applyFormationPayload)
             .catch(function () { show('error'); });
 
         els.form.addEventListener('submit', submitForm);
