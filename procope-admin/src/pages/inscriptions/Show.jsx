@@ -4,7 +4,7 @@ import { apiDownload, apiGet, apiPost } from '../../api/index.js';
 import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_STATUT_LABELS } from '../../constants.js';
-import { formatDatetime, formatPrice, initials } from '../../utils.js';
+import { downloadBlob, formatDatetime, formatPrice, initials } from '../../utils.js';
 
 function InfoRow({ label, children }) {
   return (
@@ -153,16 +153,35 @@ export default function InscriptionShow() {
                 </>
               ) : null}
             </dl>
-            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); post(`/api/admin/inscriptions/${id}/validate-payment`, { amount_received: Number(new FormData(e.target).get('amount_received')) }, 'Paiement validé.'); }}>
-              <div>
-                <label className="label" htmlFor="vp-amount">Montant reçu ({devise}) *</label>
-                <input className="input" id="vp-amount" type="number" name="amount_received" min="1" step="1" required defaultValue={inscription.amount_received ?? inscription.amount_declared ?? ''} />
-              </div>
-              <button className="btn-primary w-full" type="submit"><Icon name="shield-check" className="h-4 w-4" /> Vérifier et valider</button>
-            </form>
+            {inscription.statut === 'paiement_partiel' ? (
+              <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.target); post(`/api/admin/inscriptions/${id}/add-payment`, { amount: Number(fd.get('amount')), note: fd.get('note') }, 'Complément enregistré.'); }}>
+                <div>
+                  <label className="label" htmlFor="vp-amount">Montant de ce versement ({devise}) *</label>
+                  <input className="input" id="vp-amount" type="number" name="amount" min="1" step="1" required placeholder={`Ex. ${Math.max(0, prix - Number(inscription.amount_received || 0))}`} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="vp-note">Note</label>
+                  <input className="input" id="vp-note" type="text" name="note" maxLength="255" placeholder="Complément reçu" />
+                </div>
+                <button className="btn-primary w-full" type="submit"><Icon name="shield-check" className="h-4 w-4" /> Enregistrer le complément</button>
+              </form>
+            ) : (
+              <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); post(`/api/admin/inscriptions/${id}/validate-payment`, { amount_received: Number(new FormData(e.target).get('amount_received')) }, 'Paiement validé.'); }}>
+                <div>
+                  <label className="label" htmlFor="vp-amount">Montant reçu ({devise}) *</label>
+                  <input className="input" id="vp-amount" type="number" name="amount_received" min="1" step="1" required defaultValue={inscription.amount_received ?? inscription.amount_declared ?? ''} />
+                </div>
+                <button className="btn-primary w-full" type="submit"><Icon name="shield-check" className="h-4 w-4" /> Vérifier et valider</button>
+              </form>
+            )}
+            {inscription.statut === 'valide' ? (
+              <button className="btn-secondary mt-3 w-full" type="button" onClick={async () => { const file = await apiDownload(`/api/admin/inscriptions/${id}/receipt`); downloadBlob(file.blob, file.filename || `recu-${id}.pdf`); }}>
+                <Icon name="document-text" className="h-4 w-4" /> Télécharger le reçu PDF
+              </button>
+            ) : null}
             <p className="mt-3 flex items-start gap-2 text-xs text-slate-400">
               <Icon name="information-circle" className="h-4 w-4 shrink-0" />
-              Montant reçu ≥ prix : statut « Validé » + mail de confirmation. Montant inférieur : statut « Paiement partiel » + mail avec le reste à payer.
+              Montant reçu ≥ prix : statut « Validé » + mail de confirmation + reçu PDF. Montant inférieur : statut « Paiement partiel » + mail avec le lien de complément. Un versement complémentaire s&apos;additionne au montant déjà reçu.
             </p>
           </div>
 
@@ -182,12 +201,38 @@ export default function InscriptionShow() {
               <div className="space-y-3">
                 <button className="btn-secondary w-full" type="button" onClick={() => post(`/api/admin/inscriptions/${id}/send-mail`, { type: 'renvoi_confirmation' }, 'E-mail envoyé.')}><Icon name="arrow-path" className="h-4 w-4" /> Renvoyer la confirmation d&apos;inscription</button>
                 {inscription.statut === 'paiement_partiel' ? (
-                  <button className="btn-secondary w-full" type="button" onClick={() => post(`/api/admin/inscriptions/${id}/send-mail`, { type: 'rappel_paiement' }, 'E-mail envoyé.')}><Icon name="banknotes" className="h-4 w-4" /> Envoyer le rappel de paiement (reste à payer)</button>
+                  <>
+                    <button className="btn-secondary w-full" type="button" onClick={() => post(`/api/admin/inscriptions/${id}/send-mail`, { type: 'rappel_paiement' }, 'E-mail envoyé.')}><Icon name="banknotes" className="h-4 w-4" /> Envoyer le rappel de paiement (reste à payer)</button>
+                    {data.whatsappUrl ? <a className="btn-secondary w-full" href={data.whatsappUrl} target="_blank" rel="noreferrer"><Icon name="phone" className="h-4 w-4" /> Relancer sur WhatsApp</a> : null}
+                  </>
                 ) : null}
               </div>
             ) : (
               <p className="flex items-start gap-2 text-sm text-slate-400"><Icon name="exclamation-triangle" className="h-4 w-4 shrink-0 text-amber-400" />Aucune adresse e-mail renseignée pour ce candidat : envoi impossible.</p>
             )}
+          </div>
+
+          <div className="card">
+            <h2 className="card-title"><span className="card-title-icon"><Icon name="banknotes" /></span>Historique des versements</h2>
+            {(data.payments || []).length ? (
+              <ul className="divide-y divide-slate-100">
+                {data.payments.map((payment) => (
+                  <li key={payment.id} className="py-2.5 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-semibold text-brand-navy">{formatPrice(payment.amount, devise)}</span>
+                      <span className={`badge ${payment.statut === 'valide' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-amber-50 text-amber-700 ring-amber-200'}`}>{payment.statut === 'valide' ? 'Validé' : 'En attente'}</span>
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">{formatDatetime(payment.paid_at)}{payment.validator_name ? ` — ${payment.validator_name}` : ''}{payment.note ? ` — ${payment.note}` : ''}</div>
+                    {payment.statut === 'en_attente' ? (
+                      <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); post(`/api/admin/inscriptions/${id}/payments/${payment.id}/validate`, { amount: Number(new FormData(e.target).get('amount')) }, 'Complément validé.'); }}>
+                        <input className="input" type="number" name="amount" min="1" step="1" required defaultValue={payment.amount} />
+                        <button className="btn-primary btn-sm shrink-0" type="submit">Valider</button>
+                      </form>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-slate-400">Aucun versement historisé pour le moment.</p>}
           </div>
 
           {(data.mails || []).length ? (

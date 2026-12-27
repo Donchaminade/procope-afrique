@@ -104,6 +104,7 @@ export function createSeed() {
       offre_rappel: false, offre_prolongee: false, candidature_emploi: true, candidature_retenue: false,
       candidature_refusee: false, projet_publie: false, depot_projet: true, depot_retenu: false,
       depot_refuse: false, temoignage_recu: true, temoignage_alerte: true,
+      rappel_paiement_partiel: false,
     },
     templates: {},
     mailLogs: [

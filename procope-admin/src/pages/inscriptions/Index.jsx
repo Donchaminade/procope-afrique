@@ -6,7 +6,7 @@ import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_STATUT_LABELS } from '../../constants.js';
-import { downloadBlob, formatDatetime, initials, qs } from '../../utils.js';
+import { downloadBlob, formatDatetime, formatPrice, initials, qs } from '../../utils.js';
 
 export default function InscriptionsIndex() {
   const { can } = useAuth();
@@ -14,6 +14,7 @@ export default function InscriptionsIndex() {
   const filters = {
     formation_id: params.get('formation_id') || '',
     statut: params.get('statut') || '',
+    soldes: params.get('soldes') || '',
     q: params.get('q') || '',
     from: params.get('from') || '',
     to: params.get('to') || '',
@@ -49,9 +50,14 @@ export default function InscriptionsIndex() {
           </h1>
           <p className="mt-1 text-sm text-slate-500">Filtrez, consultez et validez les candidatures.</p>
         </div>
-        {can('admin') ? (
-          <button type="button" className="btn-secondary" onClick={exportExcel}><Icon name="download" className="h-5 w-5" /> Exporter Excel</button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Link className={`btn-secondary ${filters.soldes === '1' ? 'ring-2 ring-brand-orange' : ''}`} to="/inscriptions?soldes=1">
+            <Icon name="banknotes" className="h-5 w-5" /> Soldes en attente
+          </Link>
+          {can('admin') ? (
+            <button type="button" className="btn-secondary" onClick={exportExcel}><Icon name="download" className="h-5 w-5" /> Exporter Excel</button>
+          ) : null}
+        </div>
       </div>
 
       <form onSubmit={onFilter} className="card mb-6 !p-5">
@@ -99,7 +105,7 @@ export default function InscriptionsIndex() {
           <>
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>#</th><th>Candidat</th><th>Téléphone</th><th>Ville</th><th>Paiement</th><th>Preuve</th><th>Statut</th><th>Date</th><th className="text-right">Actions</th></tr></thead>
+                <thead><tr><th>#</th><th>Candidat</th><th>Téléphone</th>{filters.soldes === '1' ? null : <><th>Ville</th><th>Paiement</th><th>Preuve</th></>}<th>Statut</th>{filters.soldes === '1' ? <th>Reste</th> : null}<th>Date</th><th className="text-right">Actions</th></tr></thead>
                 <tbody>
                   {data.rows.map((row) => (
                     <tr key={row.id}>
@@ -111,12 +117,22 @@ export default function InscriptionsIndex() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap">{row.phone}</td>
-                      <td>{row.city || '—'}</td>
-                      <td className="whitespace-nowrap">{row.payment_method === 'mobile_money' ? 'Mobile Money' : row.payment_method === 'ecobank' ? 'Ecobank' : '—'}</td>
-                      <td>{row.payment_proof_path ? <span className="inline-flex items-center gap-1 font-medium text-emerald-600"><Icon name="paper-clip" className="h-4 w-4" /> Oui</span> : <span className="text-slate-400">—</span>}</td>
+                      {filters.soldes === '1' ? null : (
+                        <>
+                          <td>{row.city || '—'}</td>
+                          <td className="whitespace-nowrap">{row.payment_method === 'mobile_money' ? 'Mobile Money' : row.payment_method === 'ecobank' ? 'Ecobank' : '—'}</td>
+                          <td>{row.payment_proof_path ? <span className="inline-flex items-center gap-1 font-medium text-emerald-600"><Icon name="paper-clip" className="h-4 w-4" /> Oui</span> : <span className="text-slate-400">—</span>}</td>
+                        </>
+                      )}
                       <td><span className={`badge ${INSCRIPTION_BADGES[row.statut]}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span></td>
+                      {filters.soldes === '1' ? <td className="whitespace-nowrap font-semibold text-red-600">{formatPrice(Math.max(0, Number(row.formation_prix || 0) - Number(row.amount_received || 0)))}</td> : null}
                       <td className="whitespace-nowrap text-slate-500">{formatDatetime(row.created_at)}</td>
-                      <td className="text-right"><Link className="btn-icon" to={`/inscriptions/${row.id}`} title="Voir le détail"><Icon name="eye" className="h-4 w-4" /></Link></td>
+                      <td className="whitespace-nowrap text-right">
+                        {row.statut === 'paiement_partiel' && row.whatsapp_url ? (
+                          <a className="btn-icon" href={row.whatsapp_url} target="_blank" rel="noreferrer" title="Relancer sur WhatsApp"><Icon name="phone" className="h-4 w-4" /></a>
+                        ) : null}
+                        <Link className="btn-icon" to={`/inscriptions/${row.id}`} title="Voir le détail"><Icon name="eye" className="h-4 w-4" /></Link>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
