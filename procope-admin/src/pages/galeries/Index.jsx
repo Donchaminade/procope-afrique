@@ -6,6 +6,7 @@ import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
+import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { MONTH_LABELS } from '../../constants.js';
 import { confirmAction } from '../../utils.js';
 
@@ -28,16 +29,43 @@ export default function GaleriesIndex() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Galeries <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 align-middle text-sm font-semibold text-brand-blue">{data.total}</span></h1>
-          <p className="mt-1 text-sm text-slate-500">Photos de formation et affiches d&apos;événements passés, affichées sur Actualités.</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Galeries <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 align-middle text-sm font-semibold text-brand-blue">{data.total}</span></h1>
+          <p className="page-lead">Photos de formation et affiches d&apos;événements passés, affichées sur Actualités.</p>
         </div>
-        {can('admin') ? <Link className="btn-primary" to="/galeries/create"><Icon name="plus" className="h-5 w-5" /> Nouvel album</Link> : null}
+        {can('admin') ? <div className="page-actions"><Link className="btn-primary" to="/galeries/create"><Icon name="plus" className="h-5 w-5" /> Nouvel album</Link></div> : null}
       </div>
       <div className="card">
         {galleries.length ? (
           <>
+            <MobileList>
+              {galleries.map((gallery) => {
+                const isAffiche = gallery.kind === 'affiche';
+                const monthLabel = gallery.month ? MONTH_LABELS[Number(gallery.month)] : '';
+                return (
+                  <DataCard key={gallery.id}>
+                    <div className="flex items-start justify-between gap-3">
+                      <h2 className="data-card-title">{gallery.title}</h2>
+                      {isAffiche ? <span className="badge bg-brand-orange/10 text-brand-orange ring-brand-orange/30">Affiche</span> : <span className="badge bg-brand-blue/10 text-brand-blue ring-brand-blue/20">Photos</span>}
+                    </div>
+                    <div className="data-card-meta">
+                      <CardMeta label="Période">{monthLabel ? `${monthLabel.charAt(0).toUpperCase()}${monthLabel.slice(1)} ` : ''}{gallery.year}</CardMeta>
+                      <CardMeta label="Formation">{gallery.formation_titre || 'Titre libre'}</CardMeta>
+                      <CardMeta label="Photos">{gallery.nb_images || 0}</CardMeta>
+                      <CardMeta label="Publié">{Number(gallery.is_published) ? 'Oui' : 'Non'}</CardMeta>
+                    </div>
+                    {can('admin') ? (
+                      <CardActions>
+                        <Link className="btn-ghost" to={`/galeries/${gallery.id}/edit`}><Icon name="pencil" className="h-4 w-4" /> Modifier</Link>
+                        <button type="button" className="btn-ghost" onClick={() => act(`/api/admin/galeries/${gallery.id}/publish`)}><Icon name={Number(gallery.is_published) ? 'eye-off' : 'eye'} className="h-4 w-4" /> {Number(gallery.is_published) ? 'Dépublier' : 'Publier'}</button>
+                        <button type="button" className="btn-danger" onClick={() => act(`/api/admin/galeries/${gallery.id}/delete`, 'Supprimer définitivement cet album et toutes ses photos ?')}><Icon name="trash" className="h-4 w-4" /> Supprimer</button>
+                      </CardActions>
+                    ) : null}
+                  </DataCard>
+                );
+              })}
+            </MobileList>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>Album</th><th>Type</th><th>Année</th><th>Formation liée</th><th>Photos</th><th>Publié</th><th className="text-right">Actions</th></tr></thead>

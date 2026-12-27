@@ -5,6 +5,7 @@ import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
+import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { TESTIMONIAL_BADGES, TESTIMONIAL_SOURCE_BADGES, TESTIMONIAL_SOURCE_LABELS, TESTIMONIAL_STATUT_LABELS } from '../../constants.js';
 import { confirmAction, formatDatetime, initials } from '../../utils.js';
 
@@ -22,14 +23,16 @@ export default function TemoignagesIndex() {
   if (loading || !data) return <p className="text-sm text-slate-500">Chargement…</p>;
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Témoignages <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 text-sm font-semibold text-brand-blue">{data.total}</span></h1>
-          <p className="mt-1 text-sm text-slate-500">Dépôts publics à valider, et témoignages publiés sur le site.</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Témoignages <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 text-sm font-semibold text-brand-blue">{data.total}</span></h1>
+          <p className="page-lead">Dépôts publics à valider, et témoignages publiés sur le site.</p>
         </div>
-        <Link className="btn-primary" to="/temoignages/create"><Icon name="plus" className="h-4 w-4" /> Nouveau témoignage</Link>
+        <div className="page-actions">
+          <Link className="btn-primary" to="/temoignages/create"><Icon name="plus" className="h-4 w-4" /> Nouveau témoignage</Link>
+        </div>
       </div>
-      <form className="card mb-6 !p-5" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.target); const next = {}; ['statut', 'source', 'q'].forEach((k) => { if (form.get(k)) next[k] = form.get(k); }); setParams(next); }}>
+      <form className="card mb-6 !p-4 sm:!p-5" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.target); const next = {}; ['statut', 'source', 'q'].forEach((k) => { if (form.get(k)) next[k] = form.get(k); }); setParams(next); }}>
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div><label className="label">Statut</label><select className="input" name="statut" defaultValue={filters.statut}><option value="">Tous</option>{Object.entries(TESTIMONIAL_STATUT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           <div><label className="label">Source</label><select className="input" name="source" defaultValue={filters.source}><option value="">Toutes</option>{Object.entries(TESTIMONIAL_SOURCE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
@@ -39,6 +42,34 @@ export default function TemoignagesIndex() {
       </form>
       {(data.rows || []).length ? (
         <div className="card">
+          <MobileList>
+            {data.rows.map((row) => (
+              <DataCard key={row.id}>
+                <div className="flex items-start gap-3">
+                  <span className="avatar bg-gradient-to-br from-brand-navy2 to-brand-blue">{initials(row.author_name)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="data-card-title">{row.author_name}</div>
+                    <div className="truncate text-xs text-slate-400">{row.role_title || '—'}</div>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      <span className={`badge ${TESTIMONIAL_SOURCE_BADGES[row.source]}`}>{TESTIMONIAL_SOURCE_LABELS[row.source]}</span>
+                      <span className={`badge ${TESTIMONIAL_BADGES[row.statut]}`}>{TESTIMONIAL_STATUT_LABELS[row.statut]}</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-3 line-clamp-3 text-sm text-slate-600">{String(row.quote || '')}</p>
+                <div className="data-card-meta">
+                  <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
+                </div>
+                <CardActions>
+                  <Link className="btn-ghost" to={`/temoignages/${row.id}`}><Icon name="eye" className="h-4 w-4" /> Voir</Link>
+                  <Link className="btn-ghost" to={`/temoignages/${row.id}/edit`}><Icon name="pencil" className="h-4 w-4" /> Modifier</Link>
+                  {row.statut !== 'publie' ? <button type="button" className="btn-ghost" onClick={() => act(`/api/admin/temoignages/${row.id}/publish`)}><Icon name="check" className="h-4 w-4" /> Publier</button> : null}
+                  {row.statut !== 'refuse' ? <button type="button" className="btn-ghost" onClick={() => act(`/api/admin/temoignages/${row.id}/refuse`)}><Icon name="x-mark" className="h-4 w-4" /> Refuser</button> : null}
+                  <button type="button" className="btn-danger" onClick={() => act(`/api/admin/temoignages/${row.id}/delete`, `Supprimer définitivement le témoignage de ${row.author_name} ?`)}><Icon name="trash" className="h-4 w-4" /> Supprimer</button>
+                </CardActions>
+              </DataCard>
+            ))}
+          </MobileList>
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>Auteur</th><th>Extrait</th><th>Source</th><th>Statut</th><th>Date</th><th className="text-right">Actions</th></tr></thead>

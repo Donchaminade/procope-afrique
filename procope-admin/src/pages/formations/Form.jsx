@@ -50,12 +50,12 @@ export default function FormationForm() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEdit ? 'Modifier la formation' : 'Nouvelle formation'}</h1>
-          {isEdit ? <p className="mt-1 text-sm text-slate-500">{formation.titre}</p> : null}
+          <h1 className="page-title">{isEdit ? 'Modifier la formation' : 'Nouvelle formation'}</h1>
+          {isEdit ? <p className="page-lead">{formation.titre}</p> : null}
         </div>
-        <Link className="btn-ghost" to="/formations"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link>
+        <div className="page-actions"><Link className="btn-ghost" to="/formations"><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link></div>
       </div>
 
       <form onSubmit={onSubmit} className="max-w-4xl space-y-6">
@@ -166,7 +166,7 @@ export default function FormationForm() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="form-actions">
           <button className="btn-primary" type="submit"><Icon name="check" className="h-5 w-5" /> {isEdit ? 'Enregistrer' : 'Créer la formation'}</button>
           <Link className="btn-ghost" to="/formations">Annuler</Link>
         </div>

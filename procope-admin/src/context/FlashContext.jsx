@@ -26,11 +26,17 @@ export function FlashProvider({ children }) {
       {flash ? (
         <div
           id="flash"
-          className={`fixed right-4 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-xl px-4 py-3.5 shadow-lg ring-1 ring-inset transition-all duration-500 ${
+          className={`fixed z-50 flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-xl px-4 py-3.5 shadow-lg ring-1 ring-inset transition-all duration-500 ${
             flash.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
               : 'bg-red-50 text-red-800 ring-red-200'
           }`}
+          style={{
+            top: 'max(1rem, env(safe-area-inset-top))',
+            right: 'max(1rem, env(safe-area-inset-right))',
+            left: 'max(1rem, env(safe-area-inset-left))',
+            marginLeft: 'auto',
+          }}
         >
           {flash.type === 'success'
             ? <Icon name="check-circle" className="h-6 w-6 shrink-0 text-emerald-500" />

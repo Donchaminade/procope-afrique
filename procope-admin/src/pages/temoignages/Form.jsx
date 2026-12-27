@@ -15,12 +15,12 @@ export default function TemoignageForm() {
   if (!item) return <p className="text-sm text-slate-500">Chargement…</p>;
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{isEdit ? 'Modifier le témoignage' : 'Nouveau témoignage'}</h1>
-          <p className="mt-1 text-sm text-slate-500">{isEdit ? item.author_name : "Créé par l'équipe : publié sur le site par défaut. Photo facultative."}</p>
+          <h1 className="page-title">{isEdit ? 'Modifier le témoignage' : 'Nouveau témoignage'}</h1>
+          <p className="page-lead">{isEdit ? item.author_name : "Créé par l'équipe : publié sur le site par défaut. Photo facultative."}</p>
         </div>
-        <Link className="btn-ghost" to={isEdit ? `/temoignages/${id}` : '/temoignages'}><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link>
+        <div className="page-actions"><Link className="btn-ghost" to={isEdit ? `/temoignages/${id}` : '/temoignages'}><Icon name="arrow-left" className="h-4 w-4" /> Retour</Link></div>
       </div>
       <form className="max-w-3xl space-y-6" onSubmit={async (e) => {
         e.preventDefault();
@@ -43,7 +43,7 @@ export default function TemoignageForm() {
           {item.photo_path ? <label className="mb-4 inline-flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="remove_photo" value="1" /> Retirer la photo actuelle</label> : null}
           <input className="input" type="file" name="photo" accept="image/jpeg,image/png,image/webp" />
         </div>
-        <div className="flex flex-wrap gap-3"><button className="btn-primary" type="submit"><Icon name="check" className="h-4 w-4" /> Enregistrer</button><Link className="btn-ghost" to="/temoignages">Annuler</Link></div>
+        <div className="form-actions"><button className="btn-primary" type="submit"><Icon name="check" className="h-4 w-4" /> Enregistrer</button><Link className="btn-ghost" to="/temoignages">Annuler</Link></div>
       </form>
     </>
   );

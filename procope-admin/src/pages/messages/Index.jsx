@@ -6,6 +6,7 @@ import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
+import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { MESSAGE_BADGES, MESSAGE_STATUT_LABELS } from '../../constants.js';
 import { confirmAction, formatDatetime, initials } from '../../utils.js';
 
@@ -21,11 +22,13 @@ export default function MessagesIndex() {
 
   return (
     <>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-brand-navy">Messages <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 text-sm font-semibold text-brand-blue">{data.total}</span></h1>
-        <p className="mt-1 text-sm text-slate-500">Messages reçus via le formulaire de contact du site public.</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Messages <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 text-sm font-semibold text-brand-blue">{data.total}</span></h1>
+          <p className="page-lead">Messages reçus via le formulaire de contact du site public.</p>
+        </div>
       </div>
-      <form className="card mb-6 !p-5" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.target); const next = {}; if (form.get('statut')) next.statut = form.get('statut'); if (form.get('q')) next.q = form.get('q'); setParams(next); }}>
+      <form className="card mb-6 !p-4 sm:!p-5" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.target); const next = {}; if (form.get('statut')) next.statut = form.get('statut'); if (form.get('q')) next.q = form.get('q'); setParams(next); }}>
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div><label className="label">Statut</label><select className="input" name="statut" defaultValue={filters.statut}><option value="">Tous</option>{Object.entries(MESSAGE_STATUT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           <div className="sm:col-span-2"><label className="label">Recherche</label><div className="input-icon-wrap"><Icon name="search" /><input className="input" name="q" defaultValue={filters.q} placeholder="Nom, e-mail, téléphone, sujet, message" /></div></div>
@@ -34,12 +37,12 @@ export default function MessagesIndex() {
       </form>
       {rows.length ? (
         <div className="card">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-600">
-              <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-brand-blue" checked={selected.length === rows.length} onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.id) : [])} />
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-medium text-slate-600">
+              <input type="checkbox" className="checkbox" checked={selected.length === rows.length} onChange={(e) => setSelected(e.target.checked ? rows.map((r) => r.id) : [])} />
               Tout sélectionner
             </label>
-            <button className="btn-danger" type="button" onClick={async () => {
+            <button className="btn-danger w-full sm:w-auto" type="button" onClick={async () => {
               if (!selected.length) { window.alert('Aucun message sélectionné.'); return; }
               if (!confirmAction(`Supprimer définitivement ${selected.length} message(s) sélectionné(s) ? Cette action est irréversible.`)) return;
               const res = await apiPost('/api/admin/messages/delete-batch', { ids: selected });
@@ -48,6 +51,31 @@ export default function MessagesIndex() {
               reload();
             }}><Icon name="trash" className="h-4 w-4" /> Supprimer la sélection</button>
           </div>
+          <MobileList>
+            {rows.map((row) => (
+              <DataCard key={row.id}>
+                <div className="flex items-start gap-3">
+                  <input type="checkbox" className="checkbox mt-1" checked={selected.includes(row.id)} onChange={(e) => setSelected((ids) => e.target.checked ? [...ids, row.id] : ids.filter((id) => id !== row.id))} />
+                  <span className="avatar bg-gradient-to-br from-brand-navy2 to-brand-blue">{initials(row.name)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="data-card-title">{row.name}</div>
+                    <div className="truncate text-xs text-slate-400">{row.email || row.phone || '—'}</div>
+                    <div className="mt-1"><span className={`badge ${MESSAGE_BADGES[row.statut]}`}>{MESSAGE_STATUT_LABELS[row.statut]}</span></div>
+                  </div>
+                </div>
+                <div className="data-card-meta">
+                  <CardMeta label="Sujet">{row.subject || '—'}</CardMeta>
+                  <CardMeta label="Message"><span className="line-clamp-3 text-left">{String(row.message || '').slice(0, 140)}</span></CardMeta>
+                  <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
+                </div>
+                <CardActions>
+                  <Link className="btn-ghost" to={`/messages/${row.id}`}><Icon name="eye" className="h-4 w-4" /> Voir</Link>
+                  {row.email ? <Link className="btn-ghost" to={`/messages/${row.id}#reply`}><Icon name="paper-airplane" className="h-4 w-4" /> Répondre</Link> : null}
+                  <button type="button" className="btn-danger" onClick={async () => { if (!confirmAction(`Supprimer définitivement le message de ${row.name} ?`)) return; await apiPost(`/api/admin/messages/${row.id}/delete`, {}); reload(); }}><Icon name="trash" className="h-4 w-4" /> Supprimer</button>
+                </CardActions>
+              </DataCard>
+            ))}
+          </MobileList>
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th className="w-10" /><th>#</th><th>Expéditeur</th><th>Sujet</th><th>Message</th><th>Statut</th><th>Date</th><th className="text-right">Actions</th></tr></thead>

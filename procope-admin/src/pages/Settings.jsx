@@ -11,9 +11,11 @@ export default function Settings() {
   if (!values) return <p className="text-sm text-slate-500">Chargement…</p>;
   return (
     <>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-brand-navy">Réglages</h1>
-        <p className="mt-1 text-sm text-slate-500">Informations publiques du site et destinataires des alertes internes.</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Réglages</h1>
+          <p className="page-lead">Informations publiques du site et destinataires des alertes internes.</p>
+        </div>
       </div>
       <form className="max-w-3xl space-y-6" onSubmit={async (e) => {
         e.preventDefault();
@@ -57,7 +59,7 @@ export default function Settings() {
             </div>
           </div>
         </div>
-        <button className="btn-primary" type="submit"><Icon name="check" className="h-5 w-5" /> Enregistrer les réglages</button>
+        <button className="btn-primary w-full sm:w-auto" type="submit"><Icon name="check" className="h-5 w-5" /> Enregistrer les réglages</button>
       </form>
     </>
   );

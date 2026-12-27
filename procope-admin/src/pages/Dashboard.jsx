@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import Icon from '../components/Icon.jsx';
 import { BarsChart, DonutChart } from '../components/Charts.jsx';
 import EmptyState from '../components/EmptyState.jsx';
+import { CardActions, CardMeta, DataCard, MobileList } from '../components/ResponsiveList.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_COLORS, INSCRIPTION_STATUT_LABELS } from '../constants.js';
 import { formatDatetime, formatPrice, initials } from '../utils.js';
 
@@ -30,12 +31,12 @@ export default function Dashboard() {
   const active = data.active;
 
   const StatCard = ({ icon, wrap, value, label, extra }) => (
-    <div className="card flex items-center gap-4 transition hover:-translate-y-0.5 hover:shadow-md">
-      <span className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${wrap}`}>
+    <div className="card flex items-center gap-3 sm:gap-4">
+      <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${wrap}`}>
         <Icon name={icon} className="h-6 w-6" />
       </span>
-      <div>
-        <div className="text-3xl font-bold leading-tight text-brand-navy">{value}</div>
+      <div className="min-w-0">
+        <div className="break-words text-2xl font-bold leading-tight text-brand-navy sm:text-3xl">{value}</div>
         <div className="text-sm text-slate-500">{label}{extra}</div>
       </div>
     </div>
@@ -43,37 +44,39 @@ export default function Dashboard() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Tableau de bord</h1>
-          <p className="mt-1 text-sm text-slate-500">
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Tableau de bord</h1>
+          <p className="page-lead">
             Vue d&apos;ensemble{active ? ` — formation « ${active.titre} »` : ' de toutes les inscriptions'}
           </p>
         </div>
-        <Link className="btn-primary" to="/inscriptions">
-          <Icon name="clipboard-list" className="h-5 w-5" /> Voir les inscriptions
-        </Link>
+        <div className="page-actions">
+          <Link className="btn-primary" to="/inscriptions">
+            <Icon name="clipboard-list" className="h-5 w-5" /> Voir les inscriptions
+          </Link>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-5 xl:grid-cols-4">
         <StatCard icon="clipboard-list" wrap="bg-brand-blue/10 text-brand-blue" value={total} label={`Inscriptions${active ? ' (formation active)' : ' (total)'}`} />
         <StatCard icon="paper-clip" wrap="bg-amber-500/10 text-amber-500" value={stats.preuve_recue || 0} label="Preuves à vérifier" />
         <StatCard icon="check-circle" wrap="bg-emerald-500/10 text-emerald-500" value={stats.valide || 0} label="Validées" />
         <StatCard icon="user" wrap="bg-indigo-500/10 text-indigo-500" value={stats.preinscrit || 0} label="Préinscrits (sans preuve)" />
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="card flex items-center gap-4 transition hover:-translate-y-0.5 hover:shadow-md">
-          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600"><Icon name="banknotes" className="h-6 w-6" /></span>
-          <div>
-            <div className="text-2xl font-bold leading-tight text-brand-navy">{formatPrice(data.caTotal)}</div>
+      <div className="mt-3 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:mt-5 sm:gap-5 xl:grid-cols-4">
+        <div className="card flex items-center gap-3 min-[360px]:col-span-2 sm:gap-4 xl:col-span-1">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 sm:h-12 sm:w-12"><Icon name="banknotes" className="h-6 w-6" /></span>
+          <div className="min-w-0">
+            <div className="break-words text-xl font-bold leading-tight text-brand-navy sm:text-2xl xl:whitespace-nowrap xl:text-xl">{formatPrice(data.caTotal)}</div>
             <div className="text-sm text-slate-500">CA total encaissé</div>
           </div>
         </div>
-        <div className="card flex items-center gap-4 transition hover:-translate-y-0.5 hover:shadow-md">
-          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600"><Icon name="credit-card" className="h-6 w-6" /></span>
-          <div>
-            <div className="text-2xl font-bold leading-tight text-brand-navy">{active ? formatPrice(data.caActive) : '—'}</div>
+        <div className="card flex items-center gap-3 min-[360px]:col-span-2 sm:gap-4 xl:col-span-1">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 sm:h-12 sm:w-12"><Icon name="credit-card" className="h-6 w-6" /></span>
+          <div className="min-w-0">
+            <div className="break-words text-xl font-bold leading-tight text-brand-navy sm:text-2xl xl:whitespace-nowrap xl:text-xl">{active ? formatPrice(data.caActive) : '—'}</div>
             <div className="text-sm text-slate-500">
               {active ? (
                 <>
@@ -88,13 +91,13 @@ export default function Dashboard() {
         <StatCard icon="user-plus" wrap="bg-rose-500/10 text-rose-500" value={!active ? '—' : (data.placesRestantes === null ? 'Illimité' : data.placesRestantes)} label="Places restantes (formation en cours)" />
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:mt-5 sm:gap-5 xl:grid-cols-4">
         <StatCard icon="briefcase" wrap="bg-brand-blue/10 text-brand-blue" value={data.offresPubliees || 0} label="Offres publiées en cours" />
         <StatCard icon="document-text" wrap="bg-sky-500/10 text-sky-600" value={data.dossiersTotal || 0} label="Dossiers déposés (toutes offres)" />
-        <div className="card flex items-center gap-4 transition hover:-translate-y-0.5 hover:shadow-md">
-          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500"><Icon name="clock" className="h-6 w-6" /></span>
-          <div>
-            <div className="text-3xl font-bold leading-tight text-brand-navy">{data.soonestOffer ? data.soonestOffer.nb_candidatures : '—'}</div>
+        <div className="card flex items-center gap-3 sm:gap-4">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 sm:h-12 sm:w-12"><Icon name="clock" className="h-6 w-6" /></span>
+          <div className="min-w-0">
+            <div className="text-2xl font-bold leading-tight text-brand-navy sm:text-3xl">{data.soonestOffer ? data.soonestOffer.nb_candidatures : '—'}</div>
             <div className="text-sm text-slate-500">
               {data.soonestOffer ? (
                 <>
@@ -110,7 +113,7 @@ export default function Dashboard() {
         <StatCard icon="star" wrap="bg-emerald-500/10 text-emerald-500" value={data.candidatsRetenus || 0} label="Candidats retenus" />
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:mt-5 sm:gap-5 xl:grid-cols-4">
         <StatCard icon="rocket" wrap="bg-brand-orange/10 text-brand-orange" value={data.projetsPublies || 0} label="Projets publiés" />
         <StatCard icon="megaphone" wrap="bg-violet-500/10 text-violet-600" value={data.appelsOuverts || 0} label="Appels ouverts" />
         <StatCard icon="clipboard-list" wrap="bg-sky-500/10 text-sky-600" value={data.depotsTotal || 0} label="Dépôts de projets" />
@@ -172,7 +175,7 @@ export default function Dashboard() {
         </div>
         <div className="card">
           <h2 className="card-title"><span className="card-title-icon"><Icon name="users" /></span>Hommes / Femmes</h2>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-col items-center gap-4 min-[400px]:flex-row min-[400px]:items-center min-[400px]:gap-6">
             <DonutChart data={genderData} thickness={6} className="relative h-28 w-28 shrink-0">
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <span className="text-xl font-bold text-brand-navy">{genderTotal}</span>
@@ -193,37 +196,60 @@ export default function Dashboard() {
       </div>
 
       <div className="card mt-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <h2 className="card-title mb-0"><span className="card-title-icon"><Icon name="clock" /></span>Dernières inscriptions</h2>
           <Link to="/inscriptions" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-blue transition hover:text-brand-navy">
             Tout voir <Icon name="chevron-right" className="h-4 w-4" />
           </Link>
         </div>
         {(data.latest || []).length ? (
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Candidat</th><th>Téléphone</th><th>Formation</th><th>Statut</th><th>Date</th><th className="text-right">Actions</th></tr></thead>
-              <tbody>
-                {data.latest.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <div className="flex items-center gap-3">
-                        <span className="avatar bg-gradient-to-br from-brand-navy2 to-brand-blue">{initials(row.full_name)}</span>
-                        <span className="font-semibold text-brand-navy">{row.full_name}</span>
-                      </div>
-                    </td>
-                    <td>{row.phone}</td>
-                    <td>{row.formation_titre}</td>
-                    <td><span className={`badge ${INSCRIPTION_BADGES[row.statut] || 'bg-slate-100 text-slate-600 ring-slate-300'}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span></td>
-                    <td className="whitespace-nowrap text-slate-500">{formatDatetime(row.created_at)}</td>
-                    <td className="text-right">
-                      <Link className="btn-icon" to={`/inscriptions/${row.id}`} title="Voir le détail"><Icon name="eye" className="h-4 w-4" /></Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <MobileList>
+              {data.latest.map((row) => (
+                <DataCard key={row.id}>
+                  <div className="flex items-start gap-3">
+                    <span className="avatar bg-gradient-to-br from-brand-navy2 to-brand-blue">{initials(row.full_name)}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="data-card-title">{row.full_name}</div>
+                      <div className="mt-1"><span className={`badge ${INSCRIPTION_BADGES[row.statut] || 'bg-slate-100 text-slate-600 ring-slate-300'}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span></div>
+                    </div>
+                  </div>
+                  <div className="data-card-meta">
+                    <CardMeta label="Téléphone">{row.phone}</CardMeta>
+                    <CardMeta label="Formation">{row.formation_titre}</CardMeta>
+                    <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
+                  </div>
+                  <CardActions>
+                    <Link className="btn-ghost" to={`/inscriptions/${row.id}`}><Icon name="eye" className="h-4 w-4" /> Voir</Link>
+                  </CardActions>
+                </DataCard>
+              ))}
+            </MobileList>
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Candidat</th><th>Téléphone</th><th>Formation</th><th>Statut</th><th>Date</th><th className="text-right">Actions</th></tr></thead>
+                <tbody>
+                  {data.latest.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <span className="avatar bg-gradient-to-br from-brand-navy2 to-brand-blue">{initials(row.full_name)}</span>
+                          <span className="font-semibold text-brand-navy">{row.full_name}</span>
+                        </div>
+                      </td>
+                      <td>{row.phone}</td>
+                      <td>{row.formation_titre}</td>
+                      <td><span className={`badge ${INSCRIPTION_BADGES[row.statut] || 'bg-slate-100 text-slate-600 ring-slate-300'}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span></td>
+                      <td className="whitespace-nowrap text-slate-500">{formatDatetime(row.created_at)}</td>
+                      <td className="text-right">
+                        <Link className="btn-icon" to={`/inscriptions/${row.id}`} title="Voir le détail"><Icon name="eye" className="h-4 w-4" /></Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <EmptyState>Aucune inscription pour le moment.</EmptyState>
         )}

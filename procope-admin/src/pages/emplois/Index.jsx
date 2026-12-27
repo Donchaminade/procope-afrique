@@ -5,6 +5,7 @@ import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
+import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { confirmAction, daysUntil, formatDatetime } from '../../utils.js';
 
 function DeadlineBadge({ closesAt }) {
@@ -32,12 +33,12 @@ export default function EmploisIndex() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">Offres d&apos;emploi</h1>
-          <p className="mt-1 text-sm text-slate-500">Publiez les offres et suivez les candidatures reçues.</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Offres d&apos;emploi</h1>
+          <p className="page-lead">Publiez les offres et suivez les candidatures reçues.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="page-actions">
           <Link className="btn-secondary" to="/emplois/candidatures"><Icon name="clipboard-list" className="h-5 w-5" /> Voir les candidatures</Link>
           <Link className="btn-primary" to="/emplois/create"><Icon name="plus" className="h-5 w-5" /> Nouvelle offre</Link>
         </div>
@@ -45,6 +46,29 @@ export default function EmploisIndex() {
       <div className="card">
         {offers.length ? (
           <>
+            <MobileList>
+              {offers.map((offer) => (
+                <DataCard key={offer.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="data-card-title">{offer.title}</h2>
+                    <span className="badge bg-brand-blue/10 text-brand-blue ring-brand-blue/20">{offer.contract_type}</span>
+                  </div>
+                  <div className="data-card-meta">
+                    <CardMeta label="Lieu">{offer.location || '—'}</CardMeta>
+                    <CardMeta label="Clôture"><span className="inline-flex flex-wrap items-center justify-end gap-2">{formatDatetime(offer.closes_at)} <DeadlineBadge closesAt={offer.closes_at} /></span></CardMeta>
+                    <CardMeta label="Publiée">{Number(offer.is_published) ? 'Oui' : 'Non'}</CardMeta>
+                    <CardMeta label="Candidatures">{offer.nb_candidatures || 0}</CardMeta>
+                  </div>
+                  <CardActions>
+                    <Link className="btn-ghost" to={`/emplois/${offer.id}/candidatures`}><Icon name="clipboard-list" className="h-4 w-4" /> Candidatures</Link>
+                    <Link className="btn-ghost" to={`/emplois/${offer.id}/edit`}><Icon name="pencil" className="h-4 w-4" /> Modifier</Link>
+                    <button type="button" className="btn-ghost" onClick={() => act(`/api/admin/emplois/${offer.id}/publish`)}><Icon name={Number(offer.is_published) ? 'eye-off' : 'eye'} className="h-4 w-4" /> {Number(offer.is_published) ? 'Dépublier' : 'Publier'}</button>
+                    <button type="button" className="btn-ghost" onClick={() => act(`/api/admin/emplois/${offer.id}/archive`, 'Archiver cette offre ? Elle sera dépubliée et disparaîtra des listes actives, mais restera consultable (avec ses candidatures) dans les Archives.')}><Icon name="archive-box" className="h-4 w-4" /> Archiver</button>
+                    <button type="button" className="btn-danger" onClick={() => act(`/api/admin/emplois/${offer.id}/delete`, 'Supprimer définitivement cette offre, ses candidatures et les CV associés ?')}><Icon name="trash" className="h-4 w-4" /> Supprimer</button>
+                  </CardActions>
+                </DataCard>
+              ))}
+            </MobileList>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>Titre</th><th>Contrat</th><th>Lieu</th><th>Clôture</th><th>Publiée</th><th>Candidatures</th><th className="text-right">Actions</th></tr></thead>

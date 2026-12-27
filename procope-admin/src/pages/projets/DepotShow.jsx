@@ -32,15 +32,15 @@ export default function DepotShow() {
   }
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="page-header">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
           <span className="avatar h-12 w-12 bg-gradient-to-br from-brand-navy2 to-brand-blue text-base">{initials(application.full_name)}</span>
-          <div>
-            <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold text-brand-navy">{application.full_name}<span className={`badge ${PROJECT_BADGES[application.statut]}`}>{PROJECT_STATUT_LABELS[application.statut]}</span></h1>
-            <p className="mt-0.5 text-sm text-slate-500">Dépôt reçu le {formatDatetime(application.created_at)} — {application.call_title || 'Candidature spontanée'}</p>
+          <div className="min-w-0">
+            <h1 className="page-title flex flex-wrap items-center gap-2 sm:gap-3"><span className="break-words">{application.full_name}</span><span className={`badge ${PROJECT_BADGES[application.statut]}`}>{PROJECT_STATUT_LABELS[application.statut]}</span></h1>
+            <p className="page-lead">Dépôt reçu le {formatDatetime(application.created_at)} — {application.call_title || 'Candidature spontanée'}</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="page-actions">
           {application.statut !== 'retenue' ? <button className="btn-primary" type="button" onClick={() => setStatus('retenue', `Retenir ${application.full_name} pour la prochaine phase ?`)}>Retenir</button> : null}
           {application.statut !== 'refusee' ? <button className="btn-danger" type="button" onClick={() => setStatus('refusee', `Ne pas retenir le dépôt de ${application.full_name} ?`)}>Ne pas retenir</button> : null}
           {application.statut === 'retenue' ? (
@@ -77,7 +77,7 @@ export default function DepotShow() {
         </div>
         <div className="card flex flex-col">
           <div className="mb-4 flex items-center justify-between"><h2 className="card-title mb-0">Pitch deck (PDF)</h2>{application.file_path ? <Link className="btn-ghost btn-sm" to={`/projets/depots/${id}/fichier`}>Plein écran</Link> : null}</div>
-          {application.file_path && fileUrl ? <iframe src={fileUrl} title="Pitch deck" className="min-h-[70vh] w-full flex-1 rounded-xl bg-slate-100 ring-1 ring-inset ring-slate-200" /> : <div className="flex min-h-[70vh] items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-500">Aucun PDF joint à ce dépôt</div>}
+          {application.file_path && fileUrl ? <iframe src={fileUrl} title="Pitch deck" className="min-h-[50vh] w-full flex-1 rounded-xl bg-slate-100 ring-1 ring-inset ring-slate-200 md:min-h-[70vh]" /> : <div className="flex min-h-[40vh] items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-500 md:min-h-[70vh]">Aucun PDF joint à ce dépôt</div>}
         </div>
       </div>
     </>

@@ -5,8 +5,9 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
+import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_STATUT_LABELS } from '../../constants.js';
-import { downloadBlob, formatDatetime, initials, qs } from '../../utils.js';
+import { downloadBlob, formatDatetime, initials } from '../../utils.js';
 
 export default function InscriptionsIndex() {
   const { can } = useAuth();
@@ -41,20 +42,22 @@ export default function InscriptionsIndex() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">
             Inscriptions
             <span className="ml-1 rounded-full bg-brand-blue/10 px-3 py-1 align-middle text-sm font-semibold text-brand-blue">{data.total}</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-500">Filtrez, consultez et validez les candidatures.</p>
+          <p className="page-lead">Filtrez, consultez et validez les candidatures.</p>
         </div>
         {can('admin') ? (
-          <button type="button" className="btn-secondary" onClick={exportExcel}><Icon name="download" className="h-5 w-5" /> Exporter Excel</button>
+          <div className="page-actions">
+            <button type="button" className="btn-secondary" onClick={exportExcel}><Icon name="download" className="h-5 w-5" /> Exporter Excel</button>
+          </div>
         ) : null}
       </div>
 
-      <form onSubmit={onFilter} className="card mb-6 !p-5">
+      <form onSubmit={onFilter} className="card mb-6 !p-4 sm:!p-5">
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <div>
             <label className="label" htmlFor="f-formation">Formation</label>
@@ -97,6 +100,29 @@ export default function InscriptionsIndex() {
       <div className="card">
         {(data.rows || []).length ? (
           <>
+            <MobileList>
+              {data.rows.map((row) => (
+                <DataCard key={row.id}>
+                  <div className="flex items-start gap-3">
+                    <span className="avatar bg-gradient-to-br from-brand-navy2 to-brand-blue">{initials(row.full_name)}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="data-card-title">{row.full_name}</div>
+                      <div className="mt-1"><span className={`badge ${INSCRIPTION_BADGES[row.statut]}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span></div>
+                    </div>
+                  </div>
+                  <div className="data-card-meta">
+                    <CardMeta label="Téléphone">{row.phone}</CardMeta>
+                    <CardMeta label="Ville">{row.city || '—'}</CardMeta>
+                    <CardMeta label="Paiement">{row.payment_method === 'mobile_money' ? 'Mobile Money' : row.payment_method === 'ecobank' ? 'Ecobank' : '—'}</CardMeta>
+                    <CardMeta label="Preuve">{row.payment_proof_path ? 'Oui' : '—'}</CardMeta>
+                    <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
+                  </div>
+                  <CardActions>
+                    <Link className="btn-ghost" to={`/inscriptions/${row.id}`}><Icon name="eye" className="h-4 w-4" /> Voir le détail</Link>
+                  </CardActions>
+                </DataCard>
+              ))}
+            </MobileList>
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>#</th><th>Candidat</th><th>Téléphone</th><th>Ville</th><th>Paiement</th><th>Preuve</th><th>Statut</th><th>Date</th><th className="text-right">Actions</th></tr></thead>

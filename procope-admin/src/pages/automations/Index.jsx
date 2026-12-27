@@ -48,11 +48,13 @@ export default function AutomationsIndex() {
 
   return (
     <>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-brand-navy">Automatisations</h1>
-        <p className="mt-1 text-sm text-slate-500">E-mails automatiques, modèles de messages et journal des envois.</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title">Automatisations</h1>
+          <p className="page-lead">E-mails automatiques, modèles de messages et journal des envois.</p>
+        </div>
       </div>
-      <div className="mb-6 inline-flex flex-wrap gap-1 rounded-xl bg-slate-200/70 p-1" role="tablist">
+      <div className="tabs-scroll" role="tablist">
         {[['automations', 'bolt', 'Automatisations', Object.keys(data.autoMails || {}).length], ['templates', 'document-text', 'Modèles', Object.keys(data.templates || {}).length], ['journal', 'clock', 'Journal', data.logsTotal]].map(([key, icon, label, count]) => (
           <button key={key} type="button" className={`tab-btn ${tab === key ? 'tab-btn-active' : ''}`} onClick={() => { setTab(key); window.history.replaceState(null, '', `#${key}`); }}>
             <Icon name={icon} className="h-4 w-4" /> {label} <span className="tab-count">{count}</span>
@@ -64,7 +66,7 @@ export default function AutomationsIndex() {
         <div className="max-w-3xl space-y-4">
           <div className="card">
             <h2 className="card-title"><span className="card-title-icon"><Icon name="bolt" /></span>État général</h2>
-            <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+            <div className="flex flex-col gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-200 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div>
                 <div className="text-sm font-semibold text-slate-700">Envoi d&apos;e-mails activé</div>
                 <p className="mt-0.5 text-xs text-slate-500">Interrupteur général : désactivé, plus aucun e-mail automatique ne part.</p>
@@ -78,12 +80,12 @@ export default function AutomationsIndex() {
           </div>
           {Object.entries(data.autoMails || {}).map(([key, mail]) => (
             <div key={key} className="card">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                 <div className="flex min-w-0 items-start gap-3.5">
                   <span className="card-title-icon mt-0.5"><Icon name={mail.icon} /></span>
                   <div>
                     <div className="text-sm font-bold text-brand-navy">{mail.label}</div>
-                    <p className="mt-1.5 text-xs text-slate-500">Déclencheur : {mail.trigger} · Modèle : <span className="font-mono">{mail.template}</span></p>
+                    <p className="mt-1.5 break-words text-xs text-slate-500">Déclencheur : {mail.trigger} · Modèle : <span className="font-mono">{mail.template}</span></p>
                     <p className="mt-0.5 text-xs text-slate-500">Destinataire : {RECIPIENT_LABELS[mail.recipient] || 'Participant'}</p>
                   </div>
                 </div>
@@ -169,21 +171,21 @@ export default function AutomationsIndex() {
       {tab === 'journal' ? (
         <div className="max-w-4xl">
           <div className="card">
-            <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <h2 className="card-title mb-0 flex-1">Journal des envois</h2>
-              <button type="button" className="btn-danger btn-sm" onClick={async () => { if (!confirmAction('Supprimer définitivement les e-mails en échec du journal ?')) return; await apiPost('/api/admin/automations/logs/purge-failed', {}); load(); }}>Supprimer les échecs</button>
+              <button type="button" className="btn-danger btn-sm w-full sm:w-auto" onClick={async () => { if (!confirmAction('Supprimer définitivement les e-mails en échec du journal ?')) return; await apiPost('/api/admin/automations/logs/purge-failed', {}); load(); }}>Supprimer les échecs</button>
             </div>
-            <form className="mb-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.target); const next = {}; if (form.get('log_status')) next.log_status = form.get('log_status'); if (form.get('log_type')) next.log_type = form.get('log_type'); setParams(next); }}>
-              <div><label className="label">Statut</label><select className="input" name="log_status" defaultValue={params.get('log_status') || ''}><option value="">Tous</option><option value="sent">Envoyé</option><option value="failed">Échec</option></select></div>
-              <div><label className="label">Type</label><select className="input" name="log_type" defaultValue={params.get('log_type') || ''}><option value="">Tous</option>{(data.logTypes || []).map((type) => <option key={type} value={type}>{data.logTypeLabels?.[type] || type}</option>)}</select></div>
-              <button className="btn-ghost" type="submit">Filtrer</button>
+            <form className="mb-4 grid grid-cols-1 items-end gap-3 sm:flex sm:flex-wrap" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.target); const next = {}; if (form.get('log_status')) next.log_status = form.get('log_status'); if (form.get('log_type')) next.log_type = form.get('log_type'); setParams(next); }}>
+              <div className="min-w-0 sm:min-w-[10rem]"><label className="label">Statut</label><select className="input" name="log_status" defaultValue={params.get('log_status') || ''}><option value="">Tous</option><option value="sent">Envoyé</option><option value="failed">Échec</option></select></div>
+              <div className="min-w-0 sm:min-w-[10rem]"><label className="label">Type</label><select className="input" name="log_type" defaultValue={params.get('log_type') || ''}><option value="">Tous</option>{(data.logTypes || []).map((type) => <option key={type} value={type}>{data.logTypeLabels?.[type] || type}</option>)}</select></div>
+              <button className="btn-ghost w-full sm:w-auto" type="submit">Filtrer</button>
             </form>
             {(data.logs?.rows || []).length ? (
               <ul className="divide-y divide-slate-100">
                 {data.logs.rows.map((log) => (
-                  <li key={log.id} className="flex items-center justify-between gap-3 py-2.5">
-                    <div>
-                      <div className="text-sm font-semibold text-slate-700">{log.to_email}</div>
+                  <li key={log.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <div className="min-w-0">
+                      <div className="break-all text-sm font-semibold text-slate-700">{log.to_email}</div>
                       <div className="text-xs text-slate-400">{formatDatetime(log.sent_at)}</div>
                     </div>
                     {log.status === 'sent' ? <span className="badge bg-emerald-50 text-emerald-700 ring-emerald-200">Envoyé</span> : <span className="badge bg-red-50 text-red-700 ring-red-200">Échec</span>}

@@ -29,18 +29,26 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-navy via-brand-navy2 to-[#04203a]">
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+    <div className="min-h-[100dvh] bg-gradient-to-br from-brand-navy via-brand-navy2 to-[#04203a]">
+      <div
+        className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden px-4 py-8"
+        style={{
+          paddingTop: 'max(2rem, env(safe-area-inset-top))',
+          paddingBottom: 'max(2rem, env(safe-area-inset-bottom))',
+          paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+          paddingRight: 'max(1rem, env(safe-area-inset-right))',
+        }}
+      >
         <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-brand-blue/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-40 -right-32 h-[28rem] w-[28rem] rounded-full bg-brand-orange/15 blur-3xl" />
 
         <div className="relative w-full max-w-md">
-          <div className="rounded-3xl bg-white p-8 shadow-2xl ring-1 ring-white/20 sm:p-10">
-            <div className="mb-8 flex flex-col items-center text-center">
-              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-slate-50 p-2.5 shadow-md ring-1 ring-slate-200">
+          <div className="rounded-3xl bg-white p-5 shadow-2xl ring-1 ring-white/20 sm:p-10">
+            <div className="mb-6 flex flex-col items-center text-center sm:mb-8">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50 p-2.5 shadow-md ring-1 ring-slate-200 sm:h-20 sm:w-20">
                 <img src="/logo.png" alt="Logo PROCOPE" className="h-full w-full object-contain" />
               </div>
-              <h1 className="text-2xl font-bold text-brand-navy">
+              <h1 className="page-title">
                 PROCOPE <span className="text-brand-orange">Admin</span>
               </h1>
               <p className="mt-1.5 text-sm text-slate-500">Espace réservé à l&apos;équipe PROCOPE Afrique</p>
@@ -58,20 +66,20 @@ export default function Login() {
                 <label className="label" htmlFor="login-email">Adresse e-mail ou identifiant</label>
                 <div className="input-icon-wrap">
                   <Icon name="envelope" />
-                  <input className="input" id="login-email" type="text" name="email" placeholder="vous@procopeafrique.org" required autoFocus autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input className="input" id="login-email" type="text" name="email" placeholder="vous@procopeafrique.org" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
               </div>
               <div>
                 <label className="label" htmlFor="login-password">Mot de passe</label>
                 <div className="input-icon-wrap">
                   <Icon name="lock-closed" />
-                  <input className="input pr-11" id="login-password" type={show ? 'text' : 'password'} name="password" placeholder="Votre mot de passe" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                  <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:text-brand-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue">
+                  <input className="input pr-12" id="login-password" type={show ? 'text' : 'password'} name="password" placeholder="Votre mot de passe" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:text-brand-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue">
                     {show ? <Icon name="eye-off" className="h-5 w-5" /> : <Icon name="eye" className="h-5 w-5" />}
                   </button>
                 </div>
               </div>
-              <button className="btn-primary w-full py-3 text-base disabled:pointer-events-none disabled:opacity-70" type="submit" disabled={loading}>
+              <button className="btn-primary min-h-[44px] w-full py-3 text-base disabled:pointer-events-none disabled:opacity-70" type="submit" disabled={loading}>
                 {loading ? (
                   <span className="inline-flex items-center gap-2">
                     <svg className="h-5 w-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -88,7 +96,7 @@ export default function Login() {
               </button>
             </form>
           </div>
-          <p className="mt-6 text-center text-xs text-slate-400">
+          <p className="mt-6 px-2 text-center text-xs leading-relaxed text-slate-400">
             &copy; {new Date().getFullYear()} PROCOPE Afrique — Incubateur d&apos;entreprises, Lomé (Togo)
           </p>
         </div>

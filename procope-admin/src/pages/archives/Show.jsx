@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useFlash } from '../../context/FlashContext.jsx';
 import Icon from '../../components/Icon.jsx';
 import EmptyState from '../../components/EmptyState.jsx';
+import { CardActions, CardMeta, DataCard, MobileList } from '../../components/ResponsiveList.jsx';
 import { INSCRIPTION_BADGES, INSCRIPTION_STATUT_LABELS } from '../../constants.js';
 import { confirmAction, formatDatetime, formatPrice } from '../../utils.js';
 
@@ -19,12 +20,12 @@ export default function ArchiveShow() {
   const { formation, slots, inscriptions } = data;
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{formation.titre}</h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500"><Icon name="archive-box" className="h-4 w-4" /> Formation archivée le {formatDatetime(formation.archived_at)}</p>
+      <div className="page-header">
+        <div className="min-w-0">
+          <h1 className="page-title break-words">{formation.titre}</h1>
+          <p className="page-lead flex items-center gap-1.5"><Icon name="archive-box" className="h-4 w-4" /> Formation archivée le {formatDatetime(formation.archived_at)}</p>
         </div>
-        <div className="flex gap-3">
+        <div className="page-actions">
           <Link className="btn-ghost" to="/archives">Retour aux archives</Link>
           {can('admin') ? <button className="btn-primary" type="button" onClick={async () => { if (!confirmAction('Restaurer cette formation ? Elle réapparaîtra dans la liste des formations (inscriptions fermées).')) return; const res = await apiPost(`/api/admin/archives/${id}/restore`, {}); flash.show('success', res.message); navigate('/formations'); }}>Restaurer</button> : null}
         </div>
@@ -47,24 +48,45 @@ export default function ArchiveShow() {
       <div className="card">
         <h2 className="card-title">Inscrits <span className="ml-1 rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-sm font-semibold text-brand-blue">{(inscriptions || []).length}</span></h2>
         {(inscriptions || []).length ? (
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Candidat</th><th>Téléphone</th><th>E-mail</th><th>Statut</th><th>Montant payé</th><th>Date</th><th className="text-right">Fiche</th></tr></thead>
-              <tbody>
-                {inscriptions.map((row) => (
-                  <tr key={row.id}>
-                    <td className="font-semibold text-brand-navy">{row.full_name}</td>
-                    <td>{row.phone}</td>
-                    <td>{row.email || '—'}</td>
-                    <td><span className={`badge ${INSCRIPTION_BADGES[row.statut]}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span></td>
-                    <td>{row.amount_received != null ? formatPrice(row.amount_received) : '—'}</td>
-                    <td>{formatDatetime(row.created_at)}</td>
-                    <td className="text-right"><Link className="btn-icon" to={`/inscriptions/${row.id}`}><Icon name="eye" className="h-4 w-4" /></Link></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <MobileList>
+              {inscriptions.map((row) => (
+                <DataCard key={row.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="data-card-title">{row.full_name}</h3>
+                    <span className={`badge ${INSCRIPTION_BADGES[row.statut]}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span>
+                  </div>
+                  <div className="data-card-meta">
+                    <CardMeta label="Téléphone">{row.phone}</CardMeta>
+                    <CardMeta label="E-mail">{row.email || '—'}</CardMeta>
+                    <CardMeta label="Montant payé">{row.amount_received != null ? formatPrice(row.amount_received) : '—'}</CardMeta>
+                    <CardMeta label="Date">{formatDatetime(row.created_at)}</CardMeta>
+                  </div>
+                  <CardActions>
+                    <Link className="btn-ghost" to={`/inscriptions/${row.id}`}><Icon name="eye" className="h-4 w-4" /> Voir la fiche</Link>
+                  </CardActions>
+                </DataCard>
+              ))}
+            </MobileList>
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Candidat</th><th>Téléphone</th><th>E-mail</th><th>Statut</th><th>Montant payé</th><th>Date</th><th className="text-right">Fiche</th></tr></thead>
+                <tbody>
+                  {inscriptions.map((row) => (
+                    <tr key={row.id}>
+                      <td className="font-semibold text-brand-navy">{row.full_name}</td>
+                      <td>{row.phone}</td>
+                      <td>{row.email || '—'}</td>
+                      <td><span className={`badge ${INSCRIPTION_BADGES[row.statut]}`}>{INSCRIPTION_STATUT_LABELS[row.statut]}</span></td>
+                      <td>{row.amount_received != null ? formatPrice(row.amount_received) : '—'}</td>
+                      <td>{formatDatetime(row.created_at)}</td>
+                      <td className="text-right"><Link className="btn-icon" to={`/inscriptions/${row.id}`}><Icon name="eye" className="h-4 w-4" /></Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : <EmptyState>Aucun inscrit pour cette formation archivée.</EmptyState>}
       </div>
     </>

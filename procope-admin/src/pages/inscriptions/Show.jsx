@@ -56,25 +56,27 @@ export default function InscriptionShow() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="page-header">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
           <span className="avatar h-12 w-12 bg-gradient-to-br from-brand-navy2 to-brand-blue text-base">{initials(inscription.full_name)}</span>
-          <div>
-            <h1 className="flex flex-wrap items-center gap-3 text-2xl font-bold text-brand-navy">
-              {inscription.full_name}
+          <div className="min-w-0">
+            <h1 className="page-title flex flex-wrap items-center gap-2 sm:gap-3">
+              <span className="break-words">{inscription.full_name}</span>
               <span className={`badge ${INSCRIPTION_BADGES[inscription.statut]}`}>{INSCRIPTION_STATUT_LABELS[inscription.statut]}</span>
             </h1>
-            <p className="mt-0.5 text-sm text-slate-500">Inscrit le {formatDatetime(inscription.created_at)} — {inscription.formation_titre}</p>
+            <p className="page-lead">Inscrit le {formatDatetime(inscription.created_at)} — {inscription.formation_titre}</p>
           </div>
         </div>
-        <Link className="btn-ghost" to="/inscriptions"><Icon name="arrow-left" className="h-4 w-4" /> Retour à la liste</Link>
+        <div className="page-actions">
+          <Link className="btn-ghost" to="/inscriptions"><Icon name="arrow-left" className="h-4 w-4" /> Retour à la liste</Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="card xl:col-span-2">
           <h2 className="card-title"><span className="card-title-icon"><Icon name="identification" /></span>Candidat</h2>
           <dl className="divide-y divide-slate-100">
-            <InfoRow label="Référence"><span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs">{inscription.uuid}</span></InfoRow>
+            <InfoRow label="Référence"><span className="break-all rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs">{inscription.uuid}</span></InfoRow>
             <InfoRow label="Formation"><span className="font-semibold text-brand-navy">{inscription.formation_titre}</span></InfoRow>
             <InfoRow label="Sexe">{inscription.gender === 'M' ? 'Masculin' : inscription.gender === 'F' ? 'Féminin' : '—'}</InfoRow>
             <InfoRow label="Téléphone (WhatsApp)"><span className="inline-flex items-center gap-1.5"><Icon name="phone" className="h-4 w-4 text-slate-400" />{inscription.phone}</span></InfoRow>
